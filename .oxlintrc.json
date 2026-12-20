@@ -1,0 +1,41 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "unicorn", "oxc", "import", "promise", "vitest"],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "error",
+    "perf": "error",
+    "pedantic": "error"
+  },
+  "options": { "typeAware": true, "reportUnusedDisableDirectives": "error" },
+  "rules": {
+    "typescript/prefer-readonly-parameter-types": "off",
+    "typescript/no-explicit-any": "error",
+    "typescript/consistent-type-imports": "error",
+    "typescript/no-floating-promises": "error",
+    "typescript/no-misused-promises": "error",
+    "typescript/no-unsafe-assignment": "error",
+    "import/no-cycle": "error",
+    "import/no-unassigned-import": ["error", { "allow": ["**/*.css"] }],
+    "max-lines-per-function": [
+      "error",
+      { "max": 85, "skipBlankLines": true, "skipComments": true }
+    ],
+    "no-console": ["error", { "allow": ["error"] }],
+    "eqeqeq": "error",
+    "curly": "error",
+    "no-var": "error",
+    "prefer-const": "error",
+    "no-param-reassign": "error",
+    "no-implicit-coercion": "error",
+    "no-duplicate-imports": "error",
+    "no-eval": "error",
+    "no-new-func": "error",
+    "no-alert": "error",
+    "no-debugger": "error",
+    "vitest/valid-expect": ["error", { "maxArgs": 2 }],
+    "vitest/no-focused-tests": "error",
+    "vitest/no-disabled-tests": "error"
+  },
+  "ignorePatterns": ["dist/**", ".astro/**", "test-results/**", "playwright-report/**"]
+}

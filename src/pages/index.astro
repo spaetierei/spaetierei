@@ -1,0 +1,178 @@
+---
+import ShareMeta from '../components/ShareMeta.astro';
+import Workshop from '../layouts/Workshop.astro';
+import PoelCover from '../projects/poel/Cover.astro';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/u, '');
+const tagline = 'My little workshop for non-commercial creative projects.';
+const projects = [
+  {
+    name: 'poel',
+    href: base + '/poel/',
+    description:
+      'Meet 18 happy animals after a good meal. Start with random colors and patterns, play with the design and 3D print your favorite.',
+    Cover: PoelCover,
+  },
+];
+---
+
+<Workshop title="Projects">
+  <ShareMeta
+    slot="head"
+    title="spaetierei — A personal creative workshop"
+    description={tagline + ' Make something of your own right in your browser.'}
+    alt={'spaetierei — ' + tagline}
+  />
+  <p slot="nav" class="tagline">
+    {tagline}
+  </p>
+
+  <h1>
+    Projects
+    <svg viewBox="0 0 48 49" aria-hidden="true" fill="var(--accent)">
+      <path d="M4 28Q0 24 6 6Q10 -1 14 4Q16 9 9 27Q7 30 4 28M15 31Q13 28 31 12Q37 8 39 15Q40 19 20 34Q15 36 15 31M22 41Q25 37 42 36Q49 36 47 42Q45 46 23 46Q19 45 22 41" />
+    </svg>
+  </h1>
+  <ol role="list">
+    {projects.map(({ name, href, description, Cover }, index) => (
+      <li>
+        <a class="project" href={href}>
+          <div class="cover" aria-hidden="true">
+            <Cover />
+            <span class="number">{String(index + 1).padStart(2, '0')}</span>
+          </div>
+          <div class="details">
+            <h2>{name}</h2>
+            <p>{description}</p>
+            <span class="open">
+              Open {name}
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 20 20"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M3 10h14m-6-6 6 6-6 6" />
+              </svg>
+            </span>
+          </div>
+        </a>
+      </li>
+    ))}
+  </ol>
+</Workshop>
+
+<style>
+  p,
+  h2,
+  ol {
+    margin: 0;
+  }
+  h1,
+  h2 {
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.065em;
+  }
+  h1 {
+    display: flex;
+    align-items: flex-start;
+    margin: 0.65em 0 0.5em;
+    font-size: clamp(48px, 6vw, 92px);
+  }
+  h1 svg {
+    width: 0.44em;
+    margin: 0.05em 0 0 0.06em;
+  }
+  ol {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: 28px;
+  }
+  .project {
+    display: grid;
+    grid-template-columns: 58% 1fr;
+    border: 2px solid;
+    border-radius: 22px;
+    overflow: hidden;
+    text-decoration: none;
+    transition:
+      box-shadow 0.16s,
+      translate 0.16s;
+  }
+  .project:is(:hover, :focus-visible) {
+    translate: -2px -3px;
+    box-shadow: 3px 4px var(--ink);
+  }
+  .cover {
+    position: relative;
+    border-right: 2px solid;
+  }
+  .number {
+    position: absolute;
+    top: 18px;
+    left: 20px;
+    font: 600 15px var(--mono);
+  }
+  .details {
+    align-self: center;
+    padding: clamp(28px, 4vw, 64px);
+  }
+  h2 {
+    font-size: clamp(48px, 5vw, 76px);
+  }
+  .details p {
+    margin: 1em 0 1.65em;
+    max-width: 35ch;
+    font-size: clamp(17px, 1.45vw, 22px);
+    line-height: 1.45;
+    text-wrap: pretty;
+  }
+  .open {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--accent);
+    padding: 12px 22px;
+    font-weight: 750;
+    border: 2px solid;
+    border-radius: 100px;
+  }
+  @media (max-width: 800px) {
+    .project {
+      grid-template-columns: 1fr;
+    }
+    .cover {
+      border: 0;
+      border-bottom: 2px solid;
+      aspect-ratio: 2;
+    }
+    .number {
+      top: 12px;
+      left: 14px;
+      font-size: 13px;
+    }
+    .details {
+      padding: 24px;
+    }
+    .details p {
+      max-width: none;
+      margin: 0.8em 0 1.25em;
+    }
+  }
+  @media (max-width: 760px) {
+    .tagline {
+      font-size: 14px;
+      max-width: min(30ch, 100% - 160px);
+      line-height: 1.2;
+      text-align: right;
+      text-wrap: balance;
+    }
+  }
+</style>

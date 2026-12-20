@@ -1,0 +1,3 @@
+# SVGO 4 and its css-select dependency still request the older parser.
+overrides:
+  'css-what@<8.1.0': 8.1.0

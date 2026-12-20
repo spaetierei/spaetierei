@@ -1,0 +1,100 @@
+import { maxOutlineMm, isField, fieldControls, type Poel } from './model';
+import { patternSize } from './patterns/size';
+import { widths } from './widths';
+export function get(id: string) {
+  const element = document.querySelector<HTMLElement>('#' + id);
+  if (!element) {
+    throw new Error('Missing editor element #' + id);
+  }
+  return element;
+}
+
+export function control<T extends HTMLElement>(id: string, type: new () => T): T {
+  const element = get(id);
+  if (!(element instanceof type)) {
+    throw new TypeError('Unexpected control #' + id);
+  }
+  return element;
+}
+
+export const input = (id: string) => control(id, HTMLInputElement);
+
+export const sliders = [
+  'scale',
+  'layout',
+  'variation',
+  'bend',
+  'breakup',
+  'angle',
+  ...Object.values(fieldControls).flat(),
+  'position',
+] as const;
+
+function updateRanges(current: Poel) {
+  const stripes = current.pattern === 'Stripes';
+  const fields: readonly string[] = isField(current.pattern) ? fieldControls[current.pattern] : [];
+  // Keep the requested scale in the link so increasing the width restores it.
+  const { minScale } = patternSize(current);
+  input('scale').min = String(Math.min(180, minScale));
+  for (const key of sliders) {
+    const slider = input(key);
+    if (key === 'position') {
+      slider.parentElement!.hidden = !current.keychain;
+    } else if (key === 'scale' && minScale >= 180) {
+      slider.disabled = true;
+      slider.nextElementSibling!.textContent = 'Min size';
+      continue;
+    } else if (key === 'scale' || key === 'layout') {
+      slider.disabled = current.pattern === 'Solid';
+    } else if (key === 'variation') {
+      slider.parentElement!.hidden = stripes || fields.length > 0;
+      slider.disabled = slider.parentElement!.hidden || current.pattern === 'Solid';
+    } else if (key === 'bend' || key === 'breakup' || key === 'angle') {
+      slider.disabled = !stripes;
+    } else {
+      slider.disabled = !fields.includes(key);
+      slider.parentElement!.hidden = slider.disabled;
+    }
+    slider.value = String(current[key]);
+    slider.nextElementSibling!.textContent = slider.disabled
+      ? ''
+      : slider.value + slider.dataset.unit;
+  }
+}
+
+export const layers = control('layers', HTMLSelectElement);
+export const numeric = ['width', 'thickness', 'layerHeight'] as const;
+export const widthMarks = document.querySelectorAll<HTMLButtonElement>('[data-width]');
+export const widthSlider = input('width-slider');
+export const patternButtons = document.querySelectorAll<HTMLButtonElement>('[data-pattern]');
+export function updateSliders(current: Poel, line: number) {
+  input('outline').max = String(maxOutlineMm(current.width));
+  input('outline').disabled = current.width === 10;
+  input('outline').value = String(line);
+  get('line-value').textContent =
+    (current.outline === null ? 'Auto · ' : '') + line.toFixed(2) + ' mm';
+  control('auto', HTMLButtonElement).disabled = current.outline === null;
+  updateRanges(current);
+  input('keychain').checked = current.keychain;
+  // Typed widths and saved links can fall between slider stops.
+  widthSlider.valueAsNumber = widths.reduce(
+    (nearest, width, i) =>
+      Math.abs(width - current.width) < Math.abs(widths[nearest] - current.width) ? i : nearest,
+    0,
+  );
+  widthSlider.setAttribute('aria-valuetext', current.width + ' mm');
+  widthMarks.forEach((mark) => {
+    mark.setAttribute('aria-pressed', String(current.width === Number(mark.dataset.width)));
+  });
+  for (const key of numeric) {
+    if (document.activeElement !== input(key)) {
+      input(key).value = String(current[key]);
+    }
+  }
+  layers.value = String(current.layers);
+}
+export function updatePattern(current: Poel) {
+  patternButtons.forEach((b) => {
+    b.setAttribute('aria-pressed', String(current.pattern === b.dataset.pattern));
+  });
+}

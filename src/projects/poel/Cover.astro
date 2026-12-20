@@ -1,0 +1,73 @@
+---
+import { simplifyPathsD } from 'clipper2-ts';
+
+import { palettes } from './filaments';
+import { design } from './geometry/design';
+import { defaults, inks, type Poel } from './model';
+import { svg } from './svg';
+
+const items: Poel[] = [
+  {
+    ...defaults('Stripes'),
+    animal: 'cat',
+    ...inks(palettes[3], 'Stripes'),
+    seed: 22,
+    angle: 20,
+    bend: 78,
+  },
+  { ...defaults('Daisies'), ...inks(palettes[8], 'Daisies'), seed: 42, scale: 92 },
+  { ...defaults('Hearts'), animal: 'pig', ...inks(palettes[1], 'Hearts'), seed: 42, scale: 104 },
+];
+
+// Keep the small cover illustrations light without changing the editor geometry.
+function sticker(item: Poel) {
+  const model = design({ ...item, width: 60 });
+  model.boundary = simplifyPathsD(model.boundary, 0.4);
+  model.interior = simplifyPathsD(model.interior, 0.4);
+  model.regions = model.regions.map((paths) => simplifyPathsD(paths, 0.4));
+  return svg(item, model, 10);
+}
+---
+
+<div class="lineup">
+  {items.map((item) => (
+    <div set:html={sticker(item)} />
+  ))}
+</div>
+
+<style>
+  .lineup {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(#22355225 1px, transparent 1.3px) center / 18px 18px #dce8ff;
+  }
+  .lineup div {
+    width: 29%;
+    rotate: -13deg;
+    translate: 0 8%;
+    filter: drop-shadow(0 4px 0 #181d3026);
+  }
+  .lineup div:nth-child(2) {
+    width: 36%;
+    margin: 0 -3%;
+    rotate: 0deg;
+    translate: 0 -6%;
+    z-index: 1;
+  }
+  .lineup div:last-child {
+    rotate: 13deg;
+  }
+  .lineup :global(svg) {
+    display: block;
+    overflow: visible;
+  }
+  .lineup :global(path:first-child) {
+    stroke: white;
+    stroke-width: 10px;
+    stroke-linejoin: round;
+    paint-order: stroke;
+  }
+</style>
