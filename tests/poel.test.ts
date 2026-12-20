@@ -23,19 +23,22 @@ test('a gallery contains all eight patterns and no repeated neighboring colors',
   }
 });
 
-test('a shared link reproduces the exact design, including a custom color and a keychain at zero', () => {
-  for (const p of gallery(123)) {
+test.each(gallery(123))(
+  'a shared link reproduces $animal with $pattern, a custom color and a keychain at zero',
+  (p) => {
     p.colors[0] = 'AA00FF';
     p.keychain = true;
     p.position = 0;
     p.width = 60;
-    const saved = decode(encode(p))!;
+    const link = encode(p);
+    const saved = decode(link)!;
     expect(saved).toMatchObject({ width: 60, position: 0 });
-    expect(svg(saved)).toEqual(svg(p));
-    expect(svg(saved)).not.toMatch(/undefined|NaN|Infinity/u);
-    expect(encode(saved)).toEqual(encode(p));
-  }
-});
+    const restoredSvg = svg(saved);
+    expect(restoredSvg).toEqual(svg(p));
+    expect(restoredSvg).not.toMatch(/undefined|NaN|Infinity/u);
+    expect(encode(saved)).toEqual(link);
+  },
+);
 
 test('only known versions, bounded dimensions and hex colors can enter the SVG', () => {
   expect(decode('#v=2&pattern=solid')).toBeNull();
