@@ -1,4 +1,4 @@
-import { stockCombinations } from './contrast';
+import { outlineSpool, stockCombinations } from './contrast';
 
 // Permanent link codes. Reordering swatches must never change existing links.
 // 255 introduces a custom RGB value. Never reassign a published code.
@@ -110,5 +110,6 @@ export function distinctSpools(ids: string[]) {
 }
 
 export function combinations(spools: string[]) {
-  return spools.length < 2 ? palettes : stockCombinations(spools);
+  const ink = outlineSpool(spools);
+  return spools.length < 2 || ink === undefined ? palettes : stockCombinations(spools, ink);
 }

@@ -51,6 +51,29 @@ test('catalog choices survive a reload and the spool list matches the 3MF', asyn
   );
 });
 
+test('the darkest spool stays on the outline when shuffling colors and designs', async ({
+  page,
+}) => {
+  await page.goto(panda + '&colors=FFFFFF,F4EE2A,5E43B7,000000');
+  const outline = page.locator('[data-role="Outline"]');
+  await expect(outline).toContainText('Jade White');
+  await page.locator('#editor [data-stock]').click();
+  const stock = page.locator('#stock');
+  await stock.getByRole('button', { name: 'Jade White' }).click();
+  await stock.getByRole('button', { name: 'Yellow', exact: true }).click();
+  await expect(page.locator('#apply-stock')).toBeDisabled();
+  await expect(page.locator('#stock-info')).toContainText('Add a dark outline color');
+  await stock.getByRole('button', { name: 'Purple', exact: true }).click();
+  await expect(page.locator('#stock-info')).toContainText('Purple outline');
+  await stock.getByRole('button', { name: 'Black', exact: true }).click();
+  await page.locator('#apply-stock').click();
+  await expect(outline).toContainText('Black');
+  await page.locator('#shuffle-palette').click();
+  await expect(outline).toContainText('Black');
+  await page.locator('#randomize').click();
+  await expect(outline).toContainText('Black');
+});
+
 test('personal spools filter the gallery across reloads while shared designs keep their colors', async ({
   page,
 }) => {
@@ -68,11 +91,11 @@ test('personal spools filter the gallery across reloads while shared designs kee
   await expect(cards.first()).toBeVisible();
   const hashes = await cards.evaluateAll((links) => links.map((a) => a.getAttribute('href')!));
   for (const hash of hashes) {
-    expect(new Set(decode(hash)?.colors)).toEqual(new Set(['000000', 'A3D8E1']));
+    expect(decode(hash)?.colors.slice(0, 2)).toEqual(['000000', 'A3D8E1']);
   }
   await cards.first().click();
   await page.locator('#randomize').click();
-  expect(new Set(decode(new URL(page.url()).hash)?.colors)).toEqual(new Set(['000000', 'A3D8E1']));
+  expect(decode(new URL(page.url()).hash)?.colors.slice(0, 2)).toEqual(['000000', 'A3D8E1']);
   await page.goto(panda + '&colors=191A16,FFF6DF,FF779A,FFCE39');
   await expect(page.locator('[data-role="Skin"]')).toContainText('#FFF6DF');
   await page.locator('#editor [data-stock]').click();

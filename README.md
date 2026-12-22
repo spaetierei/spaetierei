@@ -245,8 +245,11 @@ editor, this also recolors the current design if needed. You can still override
 individual colors or open someone else’s link unchanged. **Use all colors**
 restores the full gallery and keeps the selection for later.
 
-The inventory suggests up to three outlines per skin, favoring darker
-outlines and contrasting accents. A warning flags neighboring colors that
+The darkest selected spool stays on the outline, eyes and backing through
+every shuffle. Black or Charcoal wins whenever selected. Include at least one
+dark spool to use the inventory. Presets vary the skin and motif colors.
+Manual colors, locks and shared links keep their explicit choices.
+A warning flags neighboring colors that
 look similar in OKLCH. This is a screen estimate. You can still print.
 
 The print list follows the 3MF slot order. Matching RGB values share a slot,

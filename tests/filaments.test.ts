@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 
-import { lowContrast, shuffledPalette } from '../src/projects/poel/contrast';
+import { lowContrast, outlineSpool, shuffledPalette } from '../src/projects/poel/contrast';
 import {
   basic,
   matte,
@@ -18,6 +18,7 @@ test('the presets use catalog colors and preserve black and white finishes acros
   expect(matte.size).toBe(25);
   const catalog = new Set([...basic.keys(), ...matte.keys()]);
   for (const row of palettes) {
+    expect(outlineSpool(row)).toBe(row[0]);
     expect(row.every((id) => catalog.has(id))).toBe(true);
     const p = { ...defaults('Daisies'), ...inks(row, 'Daisies') };
     expect(p.colors.every((c) => /^[0-9A-F]{6}$/u.test(c))).toBe(true);
@@ -34,7 +35,7 @@ test('even a two-spool gallery has visible petals and centers', () => {
   for (const count of [2, 3, 4, 13]) {
     const stock = [...matte.keys()].slice(0, count);
     const choices = combinations(stock);
-    expect(new Set(choices.map((row) => row[1])).size).toBe(count);
+    expect(choices.length).toBeGreaterThan(0);
     for (const row of choices) {
       const [ink, skin, petals, center] = row.map((id) => hex(id));
       expect(ink).not.toBe(skin);
@@ -48,11 +49,31 @@ test('even a two-spool gallery has visible petals and centers', () => {
   }
 });
 
-test('stock suggestions vary the outline, preserve locked finishes and flag weak contrast', () => {
+test('a dark spool always outlines the design regardless of selection order', () => {
+  expect(outlineSpool(['FFFFFF', 'F4EE2A', 'F55A74'])).toBeUndefined();
+  for (const stock of [
+    ['5E43B7', 'F4EE2A'],
+    ['042F56', 'E8AFCF', 'F7D959'],
+    ['000000m', 'FFFFFF', '5E43B7', 'F4EE2A', '0A2989', 'F55A74'],
+  ]) {
+    const rows = combinations(stock.toReversed());
+    expect(rows.length).toBeGreaterThan(0);
+    expect(rows.every(([ink]) => ink === stock[0])).toBe(true);
+    expect(rows.every(([ink, skin]) => ink !== skin)).toBe(true);
+    expect(gallery(42, rows).every((p) => filamentIds(p)[0] === stock[0])).toBe(true);
+  }
+});
+
+test('stock suggestions vary accents, preserve locked finishes and flag weak contrast', () => {
   const stock = ['000000', 'FFFFFF', '5E43B7', 'F4EE2A', '0A2989', 'F55A74'];
   const rows = combinations(stock);
   expect(rows.length).toBeGreaterThan(stock.length);
-  expect(rows.slice(0, stock.length).map((row) => row[1])).toEqual(stock);
+  expect(rows.every(([ink]) => ink === '000000')).toBe(true);
+  expect(new Set(rows.map((row) => row[1]))).toEqual(
+    new Set(['FFFFFF', '5E43B7', 'F4EE2A', 'F55A74']),
+  );
+  expect(rows.some((row) => row[2] === '0A2989')).toBe(true);
+  expect(combinations(['0A2989', '000000'])).toEqual([['000000', '0A2989', '000000', '0A2989']]);
   const ids = ['000000m', 'FFFFFF', 'F55A74', 'F4EE2A'];
   const result = shuffledPalette(rows, ids, [true, false, false, false], 4);
   expect(result[0]).toBe('000000m');

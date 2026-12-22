@@ -1,4 +1,4 @@
-import { lowContrast, shuffledPalette } from './contrast';
+import { lowContrast, outlineSpool, shuffledPalette } from './contrast';
 import { control, get, input } from './controls';
 import {
   basic,
@@ -22,6 +22,13 @@ function readStock() {
 const saved = readStock();
 let stock = distinctSpools(saved);
 let enabled = stock.length >= 2 && saved[0] !== 'off';
+const stockWarning = get('stock-warning');
+if (enabled && outlineSpool(stock) === undefined) {
+  enabled = false;
+  stockWarning.textContent =
+    'Using presets. Add a dark outline in My filaments to use your selection.';
+  stockWarning.hidden = false;
+}
 export let choices = combinations(enabled ? stock : []);
 
 const roles = document.querySelectorAll<HTMLButtonElement>('[data-role]');
@@ -108,11 +115,11 @@ function chips(prefix: string, select: (id: string) => void) {
 
 function updateStock() {
   inventory.mark();
-  get('stock-info').textContent =
-    draft.length +
-    ' selected · ' +
-    (draft.length > 0 ? draft.map((id) => colorName(id)).join(', ') : 'None yet');
-  control('apply-stock', HTMLButtonElement).disabled = draft.length < 2;
+  const ink = outlineSpool(draft);
+  const hint = ink === undefined ? 'Add a dark outline color' : colorName(ink) + ' outline';
+  const names = draft.filter((id) => id !== ink).map((id) => colorName(id));
+  get('stock-info').textContent = [draft.length + ' selected', hint, ...names].join(' · ');
+  control('apply-stock', HTMLButtonElement).disabled = draft.length < 2 || ink === undefined;
 }
 const inventory = chips('stock', (id) => {
   draft = draft.includes(id) ? draft.filter((c) => c !== id) : distinctSpools([...draft, id]);
@@ -124,10 +131,12 @@ function saveStock(use: boolean) {
   stock = draft;
   enabled = use;
   choices = combinations(use ? stock : []);
+  stockWarning.hidden = true;
   try {
     localStorage.setItem(storageKey, [use ? 'on' : 'off', ...stock].join(','));
   } catch {
-    get('stock-warning').hidden = false;
+    stockWarning.textContent = 'Storage unavailable. Filaments will reset on reload.';
+    stockWarning.hidden = false;
   }
   dialog.close();
   picker.hidden = true;
@@ -219,14 +228,10 @@ export function stockPalette(p: Poel) {
     return palette;
   }
   const ids = filamentIds(p);
-  if (ids.every((id) => stock.includes(id))) {
+  if (ids[0] === choices[0][0] && ids.every((id) => stock.includes(id))) {
     return restorePalette(p);
   }
-  return (
-    choices.find((row) => hex(row[1]) === p.colors[1]) ??
-    choices.find((row) => hex(row[0]) === p.colors[0]) ??
-    choices[0]
-  );
+  return choices.find((row) => hex(row[1]) === p.colors[1]) ?? choices[0];
 }
 
 export function restorePalette(p: Poel) {

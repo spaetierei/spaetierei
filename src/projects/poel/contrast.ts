@@ -29,30 +29,47 @@ export function lowContrast(ids: string[]) {
   );
 }
 
-// Pick up to three outlines per skin. Deal the best for each skin before
-// showing variants, so a large inventory doesn't bury most of the colors.
-export function stockCombinations(stock: string[]) {
+// The outline also prints the eyes, backing and sides. Pick it once per
+// inventory, independently of skin and motif. Black wins in either finish.
+export function outlineSpool(stock: string[]) {
+  let ink: string | undefined;
+  let limit = 0.5;
+  for (const id of stock) {
+    const { light } = perceptual(id);
+    if (light < limit) {
+      ink = id;
+      limit = light;
+    }
+  }
+  return ink;
+}
+
+export function stockCombinations(stock: string[], ink: string) {
   const colors = new Map(stock.map((id) => [id, perceptual(id)]));
-  const options = stock.map((skin) => {
+  const others = stock.filter((id) => id !== ink);
+  // Keep the eyes legible. Deep colors can still be used for the pattern.
+  const minLight = Math.max(0.4, colors.get(ink)!.light + 0.19);
+  const skins = others.filter((id) => colors.get(id)!.light >= minLight);
+  const options = (skins.length > 0 ? skins : others).map((skin) => {
     const base = colors.get(skin)!;
-    const rank = (id: string) => {
-      const color = colors.get(id)!;
-      return contrast(color, base) - color.light * 0.26;
+    const score = (id: string) => {
+      const c = colors.get(id)!;
+      return contrast(c, base) + 0.25 * c.chroma + 0.3 * contrast(c, colors.get(ink)!);
     };
-    const others = stock.filter((id) => id !== skin).toSorted((a, b) => rank(b) - rank(a));
-    const outlines = others.filter((id) => contrast(colors.get(id)!, base) >= 0.19);
-    return (outlines.length > 0 ? outlines : others.slice(0, 1)).slice(0, 3).map((ink) => {
-      const accents = others.filter((id) => id !== ink);
-      const score = (id: string) => {
-        const c = colors.get(id)!;
-        return contrast(c, base) + 0.25 * c.chroma + 0.3 * contrast(c, colors.get(ink)!);
-      };
-      const [pattern = ink, ...rest] = accents.toSorted((a, b) => score(b) - score(a));
+    const accents = others.filter((id) => id !== skin).toSorted((a, b) => score(b) - score(a));
+    if (accents.length === 0) {
+      return [[ink, skin, ink, skin]];
+    }
+    // Vary the motif instead of the ink. Offer each skin before its variants.
+    const visible = accents.filter((id) => contrast(colors.get(id)!, base) >= 0.13);
+    return (visible.length > 0 ? visible : accents).slice(0, 3).map((pattern) => {
       const petals = colors.get(pattern)!;
       const center =
-        rest.toSorted(
-          (a, b) => contrast(colors.get(b)!, petals) - contrast(colors.get(a)!, petals),
-        )[0] ?? (pattern === ink ? skin : ink);
+        accents
+          .filter((id) => id !== pattern)
+          .toSorted(
+            (a, b) => contrast(colors.get(b)!, petals) - contrast(colors.get(a)!, petals),
+          )[0] ?? ink;
       return [ink, skin, pattern, center];
     });
   });
