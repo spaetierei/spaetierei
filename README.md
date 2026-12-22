@@ -58,10 +58,10 @@ starts its own preview server on `127.0.0.1:4397` and tests desktop and
 mobile layouts in fresh profiles. If the port is busy, stop the other
 preview first. Astro and Oxlint warnings fail CI.
 
-### Mobile WebKit
+### Optional local WebKit checks
 
-GitHub Actions also checks the editor, local storage, links, QR codes and downloads
-in Playwright WebKit. To run these checks locally after the Pages build, use
+To check the editor, storage, links, QR codes and downloads in mobile WebKit,
+run these commands locally after the Pages build.
 
 ```sh
 mise exec -- pnpm exec playwright install webkit
@@ -69,7 +69,7 @@ SITE_BASE=/spaetierei/ mise exec -- pnpm run test:webkit
 ```
 
 On Linux add `--with-deps` to the install command if system dependencies
-are missing. The standard `pnpm run ci` path only requires Chrome. The WebKit
+are missing. GitHub Actions and `pnpm run ci` use Chrome only. The WebKit
 suite and Chrome suite use the same preview port, so run them in sequence.
 Both suites use jsQR only in tests to decode the actual downloadable postcards.
 
@@ -106,7 +106,7 @@ for the build and preview, including the leading and trailing slashes.
 4. Follow **Actions → Quality and Pages → deploy**. Check [the workshop](https://spaetierei.github.io/spaetierei/) and [poel](https://spaetierei.github.io/spaetierei/poel/) after the job succeeds.
 
 The [workflow](.github/workflows/ci.yml) uploads the exact `dist/` tested
-by Chrome and WebKit. It uses GitHub's built-in token and the `github-pages` environment.
+by Chrome. It uses GitHub's built-in token and the `github-pages` environment.
 To redeploy, choose **Actions → Quality and Pages → Run workflow** on `main`.
 Pull requests, other branches and Monday checks only run verification.
 

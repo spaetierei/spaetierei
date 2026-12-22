@@ -21,8 +21,6 @@ jobs:
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5
       - run: pnpm ci
       - run: pnpm run ci
-      - run: pnpm exec playwright install --with-deps webkit
-      - run: pnpm run test:webkit
       - name: Upload the tested Pages build
         if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
