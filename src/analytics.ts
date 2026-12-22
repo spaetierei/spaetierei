@@ -26,6 +26,8 @@ function traffic() {
     $referring_domain: external?.hostname ?? '$direct',
     $current_url: page,
     $host: location.hostname,
+    // PostHog drops cookieless events without this property, even with a User-Agent header.
+    $raw_user_agent: navigator.userAgent,
     $pathname: location.pathname,
     $cookieless_mode: true,
     $process_person_profile: false,

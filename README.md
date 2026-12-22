@@ -176,7 +176,15 @@ Keep [cookieless tracking](https://posthog.com/tutorials/cookieless-tracking)
 enabled in PostHog. Visitor counts are estimates and the same visitor can count
 again on another day. Analytics stores no browser identifier and sends no
 design hash, print settings, full referrer path or arbitrary query string.
-Copied links omit campaign tags.
+Copied links omit campaign tags. PostHog needs `$host` and `$raw_user_agent`
+in the event properties to calculate cookieless IDs. The service supplies
+the IP and strips the IP and raw user agent during cookieless processing.
+
+After changing analytics, open the published gallery and pick an animal.
+Check [Activity → Events](https://eu.posthog.com/project/413218/activity/events)
+for both `$pageview` and `poel_opened`, then refresh Web Analytics and the
+launch dashboard. HTTP 200 and Live events only confirm receipt. If Events
+is empty, check [cookieless ingestion warnings](https://github.com/PostHog/posthog/blob/master/products/ingestion/skills/resolving-ingestion-warnings/references/fixing-cookieless-warnings.md).
 
 ## Using poel
 

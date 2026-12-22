@@ -12,7 +12,19 @@ async function intercept(page: Page, baseURL: string) {
     if (url === endpoint) {
       if (request.method() === 'POST') {
         expect(request.headers().referer).toBeUndefined();
-        events.push(request.postDataJSON());
+        const event: unknown = request.postDataJSON();
+        // A 200 from capture does not guarantee cookieless ingestion.
+        expect(request.headers()['user-agent']).toBeTruthy();
+        expect(event).toMatchObject({
+          distinct_id: '$posthog_cookieless',
+          properties: {
+            $host: new URL(site).hostname,
+            $raw_user_agent: request.headers()['user-agent'],
+            $cookieless_mode: true,
+            $process_person_profile: false,
+          },
+        });
+        events.push(event);
       }
       await route.fulfill({
         status: 200,
@@ -93,10 +105,7 @@ test('one pageview per page, social attribution and no events for slider or pale
   ]);
   for (const event of events) {
     expect(event).toMatchObject({
-      distinct_id: '$posthog_cookieless',
       properties: {
-        $cookieless_mode: true,
-        $process_person_profile: false,
         utm_source: 'instagram',
         utm_medium: 'social',
         utm_campaign: 'launch',
