@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test';
 import { strFromU8, unzipSync } from 'fflate';
 
 import { animals } from '../src/projects/poel/geometry/animals';
-import { decode } from '../src/projects/poel/model';
+import { decode } from '../src/projects/poel/links';
 import { stories, teasers } from '../src/projects/poel/stories';
 
 test('each animal tells its story without moving the editor', async ({ page }) => {
@@ -39,6 +39,19 @@ test('each animal tells its story without moving the editor', async ({ page }) =
   await expect(story).toContainText(stories[animals.at(-1)!].meal);
 });
 
+test('the three illustrated steps and first animal fit on a small phone', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  const illustration = page.waitForResponse(/\/poel-steps\.[\w-]+\.svg$/u);
+  await page.goto('./poel/');
+  expect((await illustration).ok()).toBe(true);
+  const steps = page.getByRole('list', { name: 'How to make a poel' });
+  await expect(steps.locator('strong')).toHaveText(['Design it', '3D print it', 'Gift it']);
+  await expect(steps).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('#grid a').first()).toBeInViewport({ ratio: 1 });
+  await page.locator('#grid a').first().click();
+  await expect(steps).toBeHidden();
+});
+
 test('gallery preserves the batch on return and refreshes on demand', async ({ page }) => {
   await page.goto('./');
   await page.getByRole('link', { name: /poel/iu }).click();
@@ -49,6 +62,7 @@ test('gallery preserves the batch on return and refreshes on demand', async ({ p
       links.map((link) => link.getAttribute('href')!),
     );
     const designs = hashes.map((hash) => decode(hash)!);
+    expect(hashes.every((hash) => /^#2[\w-]{6,19}$/u.test(hash))).toBe(true);
     expect(designs.map((p) => p.animal)).toEqual(animals);
     await expect(cards.locator('b')).toHaveText(animals.map((id) => teasers[id]));
     return designs;
@@ -56,13 +70,13 @@ test('gallery preserves the batch on return and refreshes on demand', async ({ p
   const previous = await readGallery();
   const first = cards.first();
   await expect(first.getByRole('img')).toBeVisible();
-  await expect(first.locator('b')).toBeVisible();
+  await expect(first.locator('b svg[aria-hidden="true"]')).toBeVisible();
   await first.locator('b').click();
   await expect(page.locator('#preview svg')).toBeVisible();
   await expect(page.locator('#anecdote p:visible')).toContainText(stories[previous[0].animal].meal);
   await page.getByRole('button', { name: /All poels/u }).click();
   expect(await readGallery()).toEqual(previous);
-  await page.getByRole('button', { name: 'Refresh' }).click();
+  await page.getByRole('button', { name: 'Shuffle' }).click();
   const designs = await readGallery();
   expect(designs.map((p) => p.colors[1])).not.toEqual(previous.map((p) => p.colors[1]));
   expect(designs.map((p) => p.pattern)).not.toEqual(previous.map((p) => p.pattern));
@@ -76,6 +90,8 @@ test('dragging a print width commits the full pattern before sharing and exporti
   await page.goto('./poel/#v=1&pattern=topo&seed=42&size=100&print=1');
   const width = page.locator('#width-slider');
   await width.scrollIntoViewIfNeeded();
+  await expect(page.locator('#width')).toHaveValue('100');
+  const designUrl = page.url();
   const box = (await width.boundingBox())!;
   const y = box.y + box.height / 2;
   const start = { x: box.x + box.width * 0.6, y };
@@ -100,7 +116,8 @@ test('dragging a print width commits the full pattern before sharing and exporti
   await expect(download).toBeEnabled();
   const size = await page.locator('#width').inputValue();
   expect(Number(size)).toBeGreaterThan(100);
-  expect(decode(new URL(page.url()).hash)?.width).toBe(Number(size));
+  expect(page.url()).toBe(designUrl);
+  expect(decode(new URL(designUrl).hash)?.width).toBe(40);
   const image = await page.locator('#preview svg').innerHTML();
   async function exportedMesh() {
     const saved = page.waitForEvent('download');
@@ -111,6 +128,9 @@ test('dragging a print width commits the full pattern before sharing and exporti
   }
   const mesh = await exportedMesh();
   await page.reload();
+  await page.locator('#print-mode').click();
+  await expect(page.locator('#width')).toHaveValue('40');
+  await page.locator('#width').fill(size);
   await expect(download).toBeEnabled();
   expect(await page.locator('#preview svg').innerHTML()).toEqual(image);
   expect(await exportedMesh()).toEqual(mesh);
@@ -221,36 +241,30 @@ for (const [name, first, second] of [
   );
 }
 
-test('animal picker keeps the pattern, colors, layout and eyelet across reloads', async ({
+test('the 3MF carries the selected Orca process settings even without arc fitting', async ({
   page,
 }) => {
-  await page.goto(
-    './poel/#v=1&pattern=hearts&seed=42&layout=8&colors=191A16,FF83AC,E53539&keychain=222',
-  );
-  const picker = page.getByRole('combobox', { name: 'Animal' });
-  await expect(picker).toHaveValue('frog');
-  const preview = page.locator('#preview svg');
-  const frog = await preview.innerHTML();
-  await page.getByRole('button', { name: 'Previous animal' }).click();
-  await expect(picker).toHaveValue('pig');
-  await page.getByRole('button', { name: 'Next animal' }).click();
-  expect(await preview.innerHTML()).toEqual(frog);
-  await picker.selectOption('rat');
-  const rat = await preview.innerHTML();
-  expect(rat).not.toEqual(frog);
-  await page.reload();
-  await expect(picker).toHaveValue('rat');
-  expect(await preview.innerHTML()).toBe(rat);
-  const params = new URLSearchParams(new URL(page.url()).hash.slice(1));
-  expect(Object.fromEntries(params)).toMatchObject({
-    animal: 'rat',
-    pattern: 'hearts',
-    layout: '8',
-    keychain: '222',
-    colors: '191A16,FF83AC,E53539',
+  await page.goto('./poel/#2DQMAAAAqXAEoHi4iLA');
+  await page.locator('#print-mode').click();
+  await page.locator('#keychain').check();
+  await page.locator('#advanced summary').click();
+  async function download() {
+    const saved = page.waitForEvent('download');
+    await page.locator('#download').click();
+    return unzipSync(await readFile(await (await saved).path()));
+  }
+  const project = 'Metadata/project_settings.config';
+  const quality = { wall_generator: 'arachne', seam_slope_type: 'all', seam_gap: '0%' };
+  const first = await download();
+  expect(JSON.parse(strFromU8(first[project]))).toEqual({
+    ...quality,
+    enable_arc_fitting: 'enabled',
   });
-  await page.getByRole('button', { name: '3D print' }).click();
-  const saved = page.waitForEvent('download');
-  await page.locator('#download').click();
-  expect((await saved).suggestedFilename()).toBe('poel-rat-hearts-30mm.3mf');
+  await page.locator('#arc-fitting').uncheck();
+  const second = await download();
+  expect(JSON.parse(strFromU8(second[project]))).toEqual(quality);
+  await page.locator('#orca-quality').uncheck();
+  await expect(page.locator('#arc-fitting')).toBeHidden();
+  const plain = await download();
+  expect(plain[project]).toBeUndefined();
 });

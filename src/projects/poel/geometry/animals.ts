@@ -1,6 +1,6 @@
 import { berlin } from './berlin';
 import type { AnimalDrawing } from './drawing';
-import { friends, terrier } from './friends';
+import { friends, terrier, terrierBase } from './friends';
 
 export const drawings = {
   ...friends,
@@ -141,19 +141,38 @@ export const drawings = {
   shaggy: {
     ...terrier,
     name: 'Shaggy dog',
-    dots: [
-      [50, 53, 6, 6],
-      [103, 49, 6, 6],
+    body: [
+      [4, 45],
+      [4, 21, 11, 0, 23, 9],
+      [34, 15, 37, 21, 43, 23],
+      [51, 17, 62, 15, 72, 17],
+      [89, 3, 111, 3, 109, 9],
+      [108, 13, 105, 16, 101, 20],
+      [113, 13, 128, 14, 135, 25],
+      [161, 12, 174, 27, 152, 66],
+      ...terrierBase,
     ],
+    dots: [],
+    cutouts: [[53, 51, 6, 6]],
+    fills: [
+      ...terrier.fills,
+      [
+        [27, 39],
+        [37, 22, 75, 25, 74, 52],
+        [72, 75, 38, 77, 24, 61],
+        [24, 54, 23, 46, 27, 39],
+      ],
+    ],
+
     lines: [
       ...terrier.lines,
       [
-        [65, 24],
-        [53, 25, 45, 31, 41, 43],
+        [92, 54],
+        [95, 44, 107, 43, 111, 52],
       ],
       [
-        [81, 28],
-        [94, 25, 108, 29, 119, 40],
+        [87, 30],
+        [97, 26, 107, 29, 114, 34],
       ],
     ],
   },
@@ -241,3 +260,7 @@ export const animals: Animal[] = [
   ...Object.keys(drawings).filter((key): key is Variant => Object.hasOwn(drawings, key)),
 ];
 export const animalName = (id: Animal) => (id === 'frog' ? 'Original frog' : drawings[id].name);
+
+export function faceBounds(id: Animal) {
+  return id === 'frog' ? [58, 175, 70] : drawings[id].face;
+}

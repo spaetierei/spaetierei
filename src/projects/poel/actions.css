@@ -1,0 +1,370 @@
+.stage button,
+.saved-link,
+.shuffle,
+.locks button,
+#design-actions,
+#design-actions button,
+.secondary,
+.share-options {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.stage button {
+  position: absolute;
+  top: 8px;
+  min-width: 40px;
+  height: 40px;
+  border-radius: 50%;
+}
+.stage button:hover {
+  background: var(--paper);
+}
+.stage [data-library] {
+  left: 7px;
+}
+#favorite {
+  right: 7px;
+  padding: 0 9px;
+  font-size: 14px;
+  font-weight: 700;
+  border-radius: 22px;
+}
+#save-status:not(:empty) {
+  position: absolute;
+  z-index: 1;
+  background: var(--ink);
+  color: var(--paper);
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-size: 14px;
+  bottom: 14%;
+  pointer-events: none;
+}
+#favorite[aria-pressed='true'] svg {
+  fill: var(--accent);
+}
+.saved-link {
+  font-weight: 700;
+  font-size: 15px;
+}
+.shuffle {
+  position: absolute;
+  top: -44px;
+  right: 0;
+  height: 36px;
+  font-size: 14px;
+  font-weight: 650;
+}
+#shuffle-palette {
+  left: 76px;
+  right: auto;
+  font-size: 13px;
+}
+.shuffle:hover,
+.saved-link:hover,
+.secondary button:enabled:hover {
+  text-decoration: underline;
+}
+#design-actions {
+  gap: 7px;
+}
+#design-actions button {
+  min-height: 42px;
+  padding: 0;
+  font-weight: 750;
+  font-size: 16px;
+  border: 1.75px solid var(--ink);
+  border-radius: 40px;
+}
+#undo,
+#redo {
+  width: 42px;
+}
+#redo svg {
+  transform: scaleX(-1);
+}
+#randomize {
+  flex: 1.45;
+}
+#share {
+  flex: 1;
+  background: var(--ink);
+  color: var(--paper);
+}
+#design-actions button:disabled,
+#reset:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+#design-actions button:enabled:hover {
+  box-shadow: 2px 2px var(--ink);
+}
+.panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+#design-controls[hidden] ~ .secondary #reset {
+  display: none;
+}
+.secondary {
+  justify-content: space-evenly;
+  margin: 10px 0;
+  font-weight: 650;
+  font-size: 15px;
+}
+.secondary button {
+  padding: 9px;
+}
+.locks {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  justify-items: center;
+}
+.locks button {
+  height: 36px;
+  width: 44px;
+  border-radius: 20px;
+}
+.locks svg {
+  width: 16px;
+}
+.locks [aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--paper);
+}
+.locks [aria-pressed='false']:hover {
+  background: #e6eed8;
+}
+#contrast,
+#print-contrast,
+#broken-link,
+#library-warning {
+  margin: 8px 0;
+  color: #932d10;
+  font-size: 15px;
+}
+#advanced summary {
+  cursor: pointer;
+}
+#library .modes,
+#postcard .modes {
+  margin: 18px 0;
+}
+#collection {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+#collection.empty {
+  display: block;
+}
+#collection a {
+  aspect-ratio: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: end;
+  font-size: 13px;
+  font-weight: 650;
+  text-align: center;
+  padding: 8px;
+  background: #e6eed8;
+  border-radius: 14px;
+  text-decoration: none;
+}
+#collection a:hover {
+  outline: 2px solid;
+}
+#collection svg {
+  display: block;
+  width: 100%;
+  margin-bottom: 4px;
+}
+#library,
+#postcard {
+  max-height: 90dvh;
+  padding: 22px;
+}
+#library h2,
+#postcard h2 {
+  font-size: 26px;
+}
+#postcard-preview {
+  width: 100%;
+  max-height: 49dvh;
+  object-fit: contain;
+  display: block;
+}
+#share-status {
+  font-size: 14px;
+  text-align: center;
+}
+.share-options {
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.share-options > * {
+  font-size: 15px;
+  font-weight: 700;
+  padding: 10px;
+  border: 1.7px solid;
+  border-radius: 28px;
+  text-decoration: none;
+}
+#save-card[href] {
+  background: var(--accent);
+}
+@media (max-width: 680px), (max-width: 800px) and (height > 500px) {
+  .actions {
+    order: 1;
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    padding: 10px 0 max(10px, env(safe-area-inset-bottom));
+    background: var(--paper);
+    border-top: 1px solid;
+    box-shadow: 0 12px var(--paper);
+  }
+  .panel :is(button, input, summary) {
+    scroll-margin-bottom: 76px;
+  }
+  #done {
+    scroll-margin-top: max(215px, 37svh);
+  }
+  .stage button {
+    top: 2px;
+  }
+  #favorite {
+    right: 1px;
+  }
+  .stage [data-library] {
+    left: 1px;
+  }
+  #no-room {
+    top: 2%;
+    max-width: calc(100% - 148px);
+    left: 47px;
+    text-align: center;
+    font-size: 11px;
+  }
+  #design-controls > fieldset:first-child {
+    margin-top: 0;
+  }
+}
+@media (max-width: 400px) {
+  #design-actions button {
+    font-size: 14px;
+  }
+  #design-actions {
+    gap: 5px;
+  }
+  #undo,
+  #redo {
+    width: 38px;
+  }
+  .batch-actions {
+    gap: 6px;
+  }
+  .saved-link,
+  [data-stock],
+  #regenerate {
+    font-size: 14px;
+  }
+  #regenerate {
+    padding: 9px;
+  }
+
+  #library,
+  #postcard {
+    padding: 16px;
+  }
+}
+
+#card-link {
+  width: 100%;
+  margin-top: 8px;
+}
+.locks button[aria-pressed='false'] svg {
+  opacity: 0.68;
+}
+.locks [aria-pressed='false'] .shackle {
+  transform: translateX(6px);
+}
+#library .modes,
+#postcard .modes {
+  font-size: 16px;
+}
+#postcard .share-options {
+  margin-top: 8px;
+}
+@media (max-width: 360px) {
+  .share-options > * {
+    padding: 9px 5px;
+    font-size: 13px;
+  }
+  .share-options {
+    gap: 5px;
+  }
+  .batch-actions > button {
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  .batch-actions [data-stock] {
+    max-width: 106px;
+    padding-inline: 0;
+  }
+}
+
+#shelf-note {
+  text-align: center;
+  font-size: 15px;
+  margin-bottom: 14px;
+  text-wrap: balance;
+}
+#layer-fix,
+#adjusted {
+  font-size: 14px;
+  margin-bottom: 10px;
+}
+#layer-fix,
+#adjusted,
+#print-error {
+  color: #932d10;
+}
+#fix-thickness {
+  font-weight: 750;
+  text-decoration: underline;
+  padding: 6px;
+}
+#print-spec,
+#print-error {
+  font-size: 14px;
+  text-align: center;
+  margin: 0 0 6px;
+}
+.print-note summary {
+  font-weight: 700;
+  padding-block: 8px;
+}
+.print-note ol {
+  padding-left: 20px;
+}
+.print-note li {
+  margin-bottom: 6px;
+}
+#back,
+[data-stock],
+.saved-link {
+  min-height: 36px;
+}
+@container (max-width:330px) {
+  #shuffle-palette svg {
+    display: none;
+  }
+  fieldset [data-stock] {
+    font-size: 13px;
+    padding: 0 3px;
+  }
+}

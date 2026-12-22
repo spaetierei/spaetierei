@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" fill="#191a16" stroke="#191a16" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <g id="flower" stroke="none">
+      <path fill="white" d="M-5-5a5 5 0 1 1 10 0A5 5 0 1 1 7 4a5 5 0 1 1-7 6 5 5 0 1 1-7-6 5 5 0 1 1 2-9"/>
+      <circle cy="2" r="4.3" fill="#ffcf31"/>
+    </g>
+    <path id="heart" d="M0 10C-26-6-6-17 0-6 8-20 23-5 0 10Z"/>
+    <g id="panda" stroke="none">
+      <path fill="#79d699" stroke="#191a16" stroke-width="8" d="M4 94Q3 79 18 70L20 58C-6 25 32 1 55 23Q87 8 126 14C148-6 185 12 169 40Q186 55 186 75C201 89 198 111 184 121C202 156 163 177 139 160Q99 172 61 160C29 177 1 151 15 122Q4 114 4 94Z"/>
+      <circle cx="34" cy="37" r="22"/>
+      <circle cx="149" cy="28" r="20"/>
+      <path d="M44 69C44 44 82 34 83 56 84 83 44 94 44 69M159 56C154 32 116 29 118 51 121 78 164 81 159 56M17 70C43 71 76 109 40 115Q16 117 8 106M185 73C157 64 120 117 164 116Q184 117 192 105"/>
+      <ellipse cx="102" cy="67" rx="7" ry="5"/>
+      <path fill="none" stroke="#191a16" stroke-width="6" d="M91 79Q103 94 117 76"/>
+      <path fill="none" stroke="#79d699" stroke-width="7" d="M56 68Q63 52 75 63M127 56Q136 40 147 55"/>
+      <circle cx="40" cy="141" r="25"/>
+      <circle cx="161" cy="141" r="25"/>
+      <g fill="#79d699">
+        <use href="#heart" x="40" y="144"/>
+        <use href="#heart" x="161" y="144"/>
+      </g>
+      <use href="#flower" x="79" y="109"/>
+      <use href="#flower" x="115" y="103"/>
+      <use href="#flower" x="100" y="133"/>
+    </g>
+    <ellipse id="shadow" cx="90" cy="130" rx="64" ry="6" stroke="none" fill="#191a16" opacity=".1"/>
+    <path id="spark" fill="#ffcf31" stroke-width="2.6" d="M0-12Q1-2 10 0 1 2 0 12-1 2-10 0-1-2 0-12Z"/>
+    <path id="arrow" fill="none" stroke-width="3.6" d="M5 26Q47-1 97 25M88 10L98 26 79 30"/>
+  </defs>
+
+  <!-- Each scene scales to its own column. -->
+  <svg width="33.333%" viewBox="0 0 180 140">
+    <use href="#shadow"/>
+    <use href="#panda" transform="translate(15 31) rotate(-8 59 50) scale(.59)"/>
+    <use href="#spark" x="25" y="27"/>
+    <g transform="translate(125 83) rotate(31)">
+      <path fill="#ff643a" d="M-6-10Q-10-73 0-74T6-10Z"/>
+      <path fill="#b9d1ff" d="M-7-18H7L9 1H-9Z"/>
+      <path d="M-8 1C-23 13-9 24-19 33Q17 29 8 1Z"/>
+      <path fill="#ffcf31" stroke-width="2.6" d="M-13 12Q-7 17-3 13T9 15Q6 31-19 33Q-12 28-13 12Z"/>
+    </g>
+    <path stroke="#ff643a" stroke-width="5" d="M126 12L125 23M143 14L138 24"/>
+    <circle cx="155" cy="113" r="7" fill="#ff879d" stroke-width="3"/>
+    <circle cx="164" cy="97" r="4" fill="#ffcf31" stroke-width="2.5"/>
+  </svg>
+
+  <svg x="33.333%" width="33.333%" viewBox="0 0 180 140">
+    <use href="#shadow"/>
+    <path fill="none" d="M56 25C58 1 103-2 103 29"/>
+    <rect x="36" y="14" width="33" height="22" rx="5" fill="#79d699"/>
+    <path d="M36 13V36M69 13V36M46 15V31M55 15V31" fill="none"/>
+    <path fill="#afcaff" d="M27 117V37Q27 30 34 30H146Q153 30 153 37V117H139V44H41V117Z"/>
+    <path fill="#ff643a" d="M86 26H119V54H86Z"/>
+    <path d="M96 54L102 61 109 54Z"/>
+    <path stroke="#faf8ef" stroke-width="3" d="M94 35H111M94 42H111"/>
+    <use href="#panda" transform="translate(56 57) scale(.34)"/>
+    <rect x="21" y="115" width="138" height="15" rx="5" fill="#afcaff"/>
+    <path d="M40 122H47M54 122H56M122 122H142"/>
+    <use href="#spark" x="157" y="48"/>
+    <use href="#spark" transform="translate(19 90) scale(.68)"/>
+  </svg>
+
+  <svg x="66.667%" width="33.333%" viewBox="0 0 180 140">
+    <use href="#shadow"/>
+    <g transform="rotate(5 90 84)">
+      <use href="#panda" transform="translate(43 20) scale(.47)"/>
+      <rect x="37" y="83" width="106" height="44" rx="5" fill="#ff8259"/>
+      <path fill="#ffcf31" d="M78 83H101V127H78Z"/>
+      <path fill="#ff643a" d="M37 84L15 69H61L90 84 119 69H165L143 84Z"/>
+      <path fill="#ff8259" d="M37 84L20 99H70L90 84 110 99H160L143 84Z"/>
+      <use href="#heart" x="90" y="89" fill="#ffcf31" stroke-width="3"/>
+    </g>
+    <use href="#heart" transform="translate(141 20) rotate(18)" fill="#ff879d" stroke-width="3"/>
+    <use href="#spark" x="30" y="31"/>
+    <path stroke="#ff643a" stroke-width="5" d="M52 11L58 21M150 51L161 46M149 61L159 64"/>
+  </svg>
+  <svg x="27.58%" width="11.5%" viewBox="0 0 104 42"><use href="#arrow"/></svg>
+  <svg x="60.92%" width="11.5%" viewBox="0 0 104 42"><use href="#arrow" transform="translate(0 42) scale(1 -1)"/></svg>
+</svg>

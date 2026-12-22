@@ -1,9 +1,9 @@
 import type { PathsD } from 'clipper2-ts';
 
-import { drawings } from '../geometry/animals';
+import { faceBounds } from '../geometry/animals';
 import { cubic, daisy, ellipse, tolerance } from '../geometry/curves';
 import { skin as makeSkin } from '../geometry/silhouette';
-import { patternRandom, type Poel } from '../model';
+import { designDefaults, outlineMm, patternRandom, type Poel } from '../model';
 import { patternSize } from './size';
 
 // Reject the whole bounding disk if it touches a boundary, including the
@@ -45,9 +45,6 @@ const heart = (error: number) =>
     ],
     error,
   );
-// Use one placement mask above the default size. Finer curve sampling at
-// larger widths must not change which candidates pass the boundary test.
-const referenceGap = (0.8 * 200) / 30;
 
 interface Disk {
   x: number;
@@ -56,11 +53,9 @@ interface Disk {
   angle: number;
 }
 
-function place(p: Poel, skin: PathsD, clearance: number) {
+function place(p: Poel, mask: PathsD, gap: number) {
   const random = patternRandom(p);
-  const gap = Math.max(referenceGap, clearance);
-  const mask = p.outline === null && p.width > 30 ? makeSkin(30, 8, referenceGap, p.animal) : skin;
-  const [left, right, bottom] = p.animal === 'frog' ? [58, 175, 70] : drawings[p.animal].face;
+  const [left, right, bottom] = faceBounds(p.animal);
   const { minimum, size } = patternSize(p);
   // Sample within the printable range. Clamping after sampling would pile
   // the smaller sizes up at the minimum and hide changes to the slider.
@@ -112,11 +107,21 @@ function place(p: Poel, skin: PathsD, clearance: number) {
 }
 
 export function scatter(p: Poel, skin: PathsD, clearance: number) {
+  // Scale up the layout from Design, including its minimum motif size.
+  // Only smaller prints need tighter physical limits. Sample the final curves
+  // at the actual print width regardless of the placement scale.
+  const layout = p.width > designDefaults.width ? { ...p, width: designDefaults.width } : p;
+  const unit = 200 / layout.width;
+  const gap = Math.max(clearance, 0.8 * unit);
+  const mask =
+    p.outline === null && p.width > layout.width
+      ? makeSkin(layout.width, outlineMm(layout) * unit, gap, p.animal)
+      : skin;
   const error = tolerance(p.width);
   const patches: PathsD = [];
   const centers: PathsD = [];
   const flower = p.pattern === 'Daisies';
-  for (const { x, y, r, angle } of place(p, skin, clearance)) {
+  for (const { x, y, r, angle } of place(layout, mask, gap)) {
     if (p.pattern === 'Dots') {
       patches.push(ellipse({ x, y }, r, r * 0.97, error));
     } else {
@@ -130,7 +135,7 @@ export function scatter(p: Poel, skin: PathsD, clearance: number) {
       );
       if (flower) {
         // Leave at least 0.6 mm of petal around the 1.2 mm center.
-        const radius = Math.max(r * 0.34, (0.6 * 200) / p.width);
+        const radius = Math.max(r * 0.34, 0.6 * unit);
         centers.push(ellipse({ x, y }, radius, radius, error));
       }
     }

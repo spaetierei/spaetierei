@@ -3,6 +3,8 @@ import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import { strFromU8, unzipSync } from 'fflate';
 
+import { decode } from '../src/projects/poel/links';
+
 const panda = './poel/#v=1&animal=panda&pattern=daisies&size=30&seed=42&scale=100';
 
 test('the inventory actions fit on a small phone', async ({ page }) => {
@@ -66,10 +68,11 @@ test('personal spools filter the gallery across reloads while shared designs kee
   await expect(cards.first()).toBeVisible();
   const hashes = await cards.evaluateAll((links) => links.map((a) => a.getAttribute('href')!));
   for (const hash of hashes) {
-    expect(new Set(new URLSearchParams(hash.slice(1)).get('colors')?.split(','))).toEqual(
-      new Set(['000000', 'A3D8E1']),
-    );
+    expect(new Set(decode(hash)?.colors)).toEqual(new Set(['000000', 'A3D8E1']));
   }
+  await cards.first().click();
+  await page.locator('#randomize').click();
+  expect(new Set(decode(new URL(page.url()).hash)?.colors)).toEqual(new Set(['000000', 'A3D8E1']));
   await page.goto(panda + '&colors=191A16,FFF6DF,FF779A,FFCE39');
   await expect(page.locator('[data-role="Skin"]')).toContainText('#FFF6DF');
   await page.locator('#editor [data-stock]').click();

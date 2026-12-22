@@ -1,5 +1,7 @@
 ---
-import font from '@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-wght-normal.woff2?url';
+import font from '../assets/bricolage.woff2?url';
+import shop from '../assets/shop.svg?url&no-inline';
+
 const { title } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/$/u, '');
 ---
@@ -9,16 +11,16 @@ const base = import.meta.env.BASE_URL.replace(/\/$/u, '');
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="robots" content="noindex, nofollow, noimageindex" />
-    <link rel="icon" href={base + '/shop.svg'} />
+    <link rel="icon" href={shop} />
     <link rel="preload" href={font} as="font" type="font/woff2" crossorigin="anonymous" />
     <title>{title} · spaetierei</title>
+    <script src="../analytics.ts"></script>
     <slot name="head" />
   </head>
   <body>
     <header>
       <a class="brand" href={base + '/'}>
-        <img src={base + '/shop.svg'} alt="" width="40" height="38" />
+        <img src={shop} alt="" width="40" height="38" />
         spaetierei
       </a>
       <slot name="project" />
@@ -27,16 +29,42 @@ const base = import.meta.env.BASE_URL.replace(/\/$/u, '');
     <main>
       <slot />
     </main>
+    <footer>
+      <a href="https://github.com/spaetierei/spaetierei/issues/new" target="_blank" rel="noopener">
+        Feedback on GitHub
+      </a>
+      <details>
+        <summary>Privacy</summary>
+        Designs and filaments stay in your browser. Recent designs last for this tab. Shared links
+        include your design, without print settings. We use cookieless PostHog analytics to count
+        visits, animal choices, shares and downloads. We respect Do Not Track and Global Privacy
+        Control.
+      </details>
+    </footer>
   </body>
 </html>
 <style is:global>
+  footer {
+    display: flex;
+    justify-content: center;
+    align-items: start;
+    gap: 20px;
+    font-size: 14px;
+    margin: 32px auto 0;
+    max-width: 540px;
+  }
+  footer a {
+    flex: none;
+  }
+  summary {
+    cursor: pointer;
+  }
   @font-face {
     font-family: 'Bricolage Grotesque Variable';
     font-style: normal;
     font-weight: 200 800;
     font-display: swap;
-    src: url('@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-wght-normal.woff2')
-      format('woff2');
+    src: url('../assets/bricolage.woff2') format('woff2');
   }
   :root {
     --ink: #191a16;
@@ -81,6 +109,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/u, '');
     border: 0;
     padding: 0;
   }
+  summary:focus-visible,
   a:focus-visible,
   button:focus-visible,
   input:focus-visible,

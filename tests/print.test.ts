@@ -6,7 +6,8 @@ import type { Part } from '../src/printing/mesh';
 import { threeMF } from '../src/printing/three-mf';
 import { animals } from '../src/projects/poel/geometry/animals';
 import { design } from '../src/projects/poel/geometry/design';
-import { defaults, patterns, decode, encode } from '../src/projects/poel/model';
+import { encode, decode } from '../src/projects/poel/links';
+import { defaults, patterns } from '../src/projects/poel/model';
 import { printModel } from '../src/projects/poel/print';
 
 function volume({ vertices, triangles }: Part) {
@@ -90,7 +91,7 @@ test(
 test('one to three flat color layers share a face with the backing', () => {
   for (const layers of [1, 2, 3]) {
     const p = { ...defaults('Hearts'), thickness: 2.4, layerHeight: 0.16, layers };
-    expect(decode(encode(p))).toEqual(p);
+    expect(decode(encode(p))).toEqual(defaults('Hearts'));
     const [back, ...face] = printModel(p);
     const height = [0, 2.24, 2.08, 1.92][layers];
     expect(back.color).toBe(p.colors[0]);
@@ -100,13 +101,6 @@ test('one to three flat color layers share a face with the backing', () => {
       expect(new Set(part.vertices.map((v) => v[2]))).toEqual(new Set([height, p.thickness]));
     }
   }
-  expect(decode('#v=1&pattern=solid')).toMatchObject({ thickness: 3, layerHeight: 0.2, layers: 2 });
-  expect(encode(defaults('Solid'))).toContain('layers=2');
-  expect(decode('#v=1&pattern=solid&thickness=NaN&layer=-1&layers=25')).toMatchObject({
-    thickness: 3,
-    layerHeight: 0.2,
-    layers: 3,
-  });
 });
 
 test('3MF keeps all parts on one build item and uses one filament per distinct color', () => {
@@ -125,37 +119,50 @@ test('3MF keeps all parts on one build item and uses one filament per distinct c
   expect(slots).toEqual([1, 1, 2, 3, 2]);
 });
 
-test('Orca quality overrides apply to the assembly and leave the model and slots intact', () => {
-  const parts = printModel(defaults('Solid'));
-  const plain = unzipSync(threeMF(parts, { orcaQuality: false }));
-  const orca = unzipSync(threeMF(parts, { orcaQuality: true }));
-  const config = 'Metadata/model_settings.config';
-  const [object, ...partsConfig] = strFromU8(orca[config]).split('<part ');
-  expect(object).toContain('<metadata key="wall_generator" value="arachne"/>');
-  expect(object).toContain('<metadata key="seam_slope_type" value="external"/>');
-  expect(object).toContain('<metadata key="seam_gap" value="0"/>');
-  expect(strFromU8(plain[config])).not.toMatch(/wall_generator|seam_slope_type|seam_gap/u);
-  expect(partsConfig).toEqual(strFromU8(plain[config]).split('<part ').slice(1));
-  expect(strFromU8(orca['3D/3dmodel.model'])).toBe(strFromU8(plain['3D/3dmodel.model']));
-  expect(orca['Metadata/project_settings.config']).toBeUndefined();
-});
+const qualitySettings = { wall_generator: 'arachne', seam_slope_type: 'all', seam_gap: '0%' };
+test.each([
+  { arcFitting: true, expected: { ...qualitySettings, enable_arc_fitting: 'enabled' } },
+  { arcFitting: false, expected: qualitySettings },
+])(
+  'Orca GUI and CLI share the same process settings with arc fitting $arcFitting',
+  ({ arcFitting, expected }) => {
+    const parts = printModel(defaults('Solid'));
+    const archive = unzipSync(threeMF(parts, { orcaQuality: true, arcFitting }));
+    const plain = unzipSync(threeMF(parts));
+    const project = 'Metadata/project_settings.config';
+    const config = 'Metadata/model_settings.config';
+    const model = '3D/3dmodel.model';
+    expect(JSON.parse(strFromU8(archive[project]))).toEqual(expected);
+    expect(strFromU8(archive['[Content_Types].xml'])).toContain('PartName="/' + project + '"');
+    const xml = strFromU8(archive[model]);
+    expect(xml).toContain('<metadata name="orca_published">1</metadata>');
+    const keys = xml.match(/<metadata name="orca_published_keys">([^<]+)<\/metadata>/u)![1];
+    expect(JSON.parse(keys)).toEqual(Object.keys(expected));
+    const ini = xml.match(/<metadata name="orca_published_config">([^<]+)<\/metadata>/u)![1];
+    expect(
+      Object.fromEntries(
+        ini
+          .trim()
+          .split('\n')
+          .map((line) => line.split(' = ')),
+      ),
+    ).toEqual(expected);
+    // A duplicate object override would silently mask changes made in Global.
+    expect(strFromU8(archive[config])).not.toMatch(
+      /wall_generator|seam_slope_type|seam_gap|enable_arc_fitting/u,
+    );
+    expect(strFromU8(archive[config])).toBe(strFromU8(plain[config]));
+    const original = strFromU8(plain[model]);
+    expect(xml.slice(xml.indexOf('<resources>'))).toBe(
+      original.slice(original.indexOf('<resources>')),
+    );
+  },
+);
 
-test('arc fitting is the only project setting and can be omitted without disabling scarf seams', () => {
+test('turning off Orca settings also omits a previously selected arc option', () => {
   const parts = printModel(defaults('Solid'));
-  const archive = (orcaQuality: boolean, arcFitting: boolean) =>
-    unzipSync(threeMF(parts, { orcaQuality, arcFitting }));
-  const project = 'Metadata/project_settings.config';
-  const config = 'Metadata/model_settings.config';
-  const enabled = archive(true, true);
-  const disabled = archive(true, false);
-  const plain = archive(false, true);
-  expect(JSON.parse(strFromU8(enabled[project]))).toEqual({ enable_arc_fitting: '1' });
-  expect(strFromU8(enabled['[Content_Types].xml'])).toContain('PartName="/' + project + '"');
-  expect(strFromU8(enabled['3D/3dmodel.model'])).toContain('enable_arc_fitting = enabled');
-  expect(strFromU8(enabled[config])).toBe(strFromU8(disabled[config]));
-  expect(strFromU8(enabled[config])).not.toContain('enable_arc_fitting');
-  for (const other of [disabled, plain]) {
-    expect(other[project]).toBeUndefined();
-    expect(strFromU8(other['3D/3dmodel.model'])).not.toContain('orca_published');
-  }
+  const plain = unzipSync(threeMF(parts, { orcaQuality: false, arcFitting: true }));
+  expect(plain['Metadata/project_settings.config']).toBeUndefined();
+  expect(strFromU8(plain['[Content_Types].xml'])).not.toContain('project_settings.config');
+  expect(strFromU8(plain['3D/3dmodel.model'])).not.toContain('orca_published');
 });

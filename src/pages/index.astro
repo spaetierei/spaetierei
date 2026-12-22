@@ -1,5 +1,7 @@
 ---
+import preview from '../assets/share.png';
 import ShareMeta from '../components/ShareMeta.astro';
+import Icon from '../icons/Icon.astro';
 import Workshop from '../layouts/Workshop.astro';
 import PoelCover from '../projects/poel/Cover.astro';
 
@@ -19,6 +21,7 @@ const projects = [
 <Workshop title="Projects">
   <ShareMeta
     slot="head"
+    preview={preview}
     title="spaetierei — A personal creative workshop"
     description={tagline + ' Make something of your own right in your browser.'}
     alt={'spaetierei — ' + tagline}
@@ -29,9 +32,7 @@ const projects = [
 
   <h1>
     Projects
-    <svg viewBox="0 0 48 49" aria-hidden="true" fill="var(--accent)">
-      <path d="M4 28Q0 24 6 6Q10 -1 14 4Q16 9 9 27Q7 30 4 28M15 31Q13 28 31 12Q37 8 39 15Q40 19 20 34Q15 36 15 31M22 41Q25 37 42 36Q49 36 47 42Q45 46 23 46Q19 45 22 41" />
-    </svg>
+    <Icon name="Accent" />
   </h1>
   <ol role="list">
     {projects.map(({ name, href, description, Cover }, index) => (
@@ -46,19 +47,7 @@ const projects = [
             <p>{description}</p>
             <span class="open">
               Open {name}
-              <svg
-                width="20"
-                height="20"
-                viewBox="0 0 20 20"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2.2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M3 10h14m-6-6 6 6-6 6" />
-              </svg>
+              <Icon name="ArrowRight" />
             </span>
           </div>
         </a>
@@ -85,7 +74,7 @@ const projects = [
     margin: 0.65em 0 0.5em;
     font-size: clamp(48px, 6vw, 92px);
   }
-  h1 svg {
+  h1 :global(svg) {
     width: 0.44em;
     margin: 0.05em 0 0 0.06em;
   }

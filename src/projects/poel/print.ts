@@ -1,6 +1,7 @@
 import { simplifyPathsD, type PathsD } from 'clipper2-ts';
 
 import { extrude } from '../../printing/mesh';
+import { threeMF } from '../../printing/three-mf';
 import { design } from './geometry/design';
 import { offset } from './geometry/polygons';
 import { isField, type Poel } from './model';
@@ -29,4 +30,26 @@ export function printModel(p: Poel, drawing = design(p)) {
     parts.push(extrude(names[i], p.colors[i], region, baseHeight, p.thickness));
   });
   return parts;
+}
+
+export function downloadModel(
+  p: Poel,
+  drawing: ReturnType<typeof design>,
+  options: { orcaQuality: boolean; arcFitting: boolean },
+) {
+  const bytes = threeMF(printModel(p, drawing), options);
+  const blob = new Blob([new Uint8Array(bytes)], { type: 'model/3mf' });
+  const link = document.createElement('a');
+  link.download =
+    'poel-' +
+    (p.animal === 'frog' ? '' : p.animal + '-') +
+    p.pattern.toLowerCase() +
+    '-' +
+    p.width +
+    'mm.3mf';
+  link.href = URL.createObjectURL(blob);
+  link.click();
+  setTimeout(() => {
+    URL.revokeObjectURL(link.href);
+  }, 30000);
 }

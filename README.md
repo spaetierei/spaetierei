@@ -58,6 +58,21 @@ starts its own preview server on `127.0.0.1:4397` and tests desktop and
 mobile layouts in fresh profiles. If the port is busy, stop the other
 preview first. Astro and Oxlint warnings fail CI.
 
+### Mobile WebKit
+
+GitHub Actions also checks the editor, local storage, links, QR codes and downloads
+in Playwright WebKit. To run these checks locally after the Pages build, use
+
+```sh
+mise exec -- pnpm exec playwright install webkit
+SITE_BASE=/spaetierei/ mise exec -- pnpm run test:webkit
+```
+
+On Linux add `--with-deps` to the install command if system dependencies
+are missing. The standard `pnpm run ci` path only requires Chrome. The WebKit
+suite and Chrome suite use the same preview port, so run them in sequence.
+Both suites use jsQR only in tests to decode the actual downloadable postcards.
+
 ## Production builds
 
 Astro writes a static site to `dist/`. Each build replaces the previous
@@ -91,28 +106,77 @@ for the build and preview, including the leading and trailing slashes.
 4. Follow **Actions → Quality and Pages → deploy**. Check [the workshop](https://spaetierei.github.io/spaetierei/) and [poel](https://spaetierei.github.io/spaetierei/poel/) after the job succeeds.
 
 The [workflow](.github/workflows/ci.yml) uploads the exact `dist/` tested
-by Chrome. It uses GitHub's built-in token and the `github-pages` environment.
+by Chrome and WebKit. It uses GitHub's built-in token and the `github-pages` environment.
 To redeploy, choose **Actions → Quality and Pages → Run workflow** on `main`.
 Pull requests, other branches and Monday checks only run verification.
 
-### Search visibility
+### Sharing checklist
 
-The shared layout asks search engines to skip every page. On hosts that
-support `_headers`, the static files also carry an `X-Robots-Tag` directive.
-Keep crawlers able to read these directives. A blanket `robots.txt` block
-can prevent them from seeing `noindex`.
-
-These settings do not restrict access. For a closed test, require sign-in
-on every deployment URL, including preview URLs and direct asset links.
-Before a public launch, review [NOTICE.md](NOTICE.md), the robots tag in
-[the shared layout](src/layouts/Workshop.astro), [the headers file](public/_headers) and
-[the preview test](e2e/preview.spec.ts).
+- Check `git status --short` before publishing. Include new assets, source files,
+  configuration, tests and the lockfile. Verify the frozen install in a clean checkout.
+- Open a shared link from a messenger on a real phone. Change a color, save a
+  favorite, shuffle, then reopen the favorite. Check that the copied link works
+  in a private tab. Scan the QR after the messenger has compressed the image.
+- Check one two-color print, one four-color print and one keychain in the slicer.
+  Verify the layer heights, the assembly, the filament order and the top two layers.
+- Ask a few friends to make an animal for someone, save a version and share
+  their favorite. Ask what was confusing. [Feedback on GitHub](https://github.com/spaetierei/spaetierei/issues/new)
+  is public. Omit private details and share a design link only if you want to.
+- Check the campaign in PostHog after publishing. Automated tests intercept
+  analytics requests and never publish test events.
 
 ### Link previews
 
-The workshop uses `public/share.png` and poel uses `public/poel/share.png`.
-The URL fragment opens the exact design in the editor. It stays in the browser,
-so social previews show the same three frogs for every design.
+The workshop uses `src/assets/share.png` and poel uses `src/assets/poel-share.png`.
+Replace the source PNG to update a preview. Astro adds content hashes to the
+built filenames and generates the URLs for Open Graph and Twitter. The logo
+and favicon share one versioned file from `src/assets/shop.svg`.
+
+The URL fragment opens the design in the editor. It stays in the browser,
+so social previews show the same Berlin animal lineup for every design.
+
+## Launch analytics
+
+Open [Web Analytics](https://eu.posthog.com/project/413218/web) for traffic and
+[Poel · Social launch](https://eu.posthog.com/project/413218/dashboard/1238630)
+for animal rankings, campaign results and daily event volume over 30 days.
+Check billing separately for the project's monthly quota. The dashboard does
+not enforce a spending limit.
+
+For each social post, put campaign tags **before** the optional design hash.
+Use letters (ASCII), digits, underscores, dots or hyphens, up to 64 characters
+per tag. Only the four tags in this example are collected.
+
+```text
+https://spaetierei.github.io/spaetierei/poel/?utm_source=instagram&utm_medium=social&utm_campaign=launch&utm_content=reel_01
+```
+
+[Analytics](src/analytics.ts) runs only on the two production GitHub Pages URLs.
+Development, local previews, Do Not Track and Global Privacy Control disable it.
+Browser tests intercept ingestion requests. The public PostHog EU project token
+allows event submission. Keep personal API keys out of the site.
+
+| Event                  | Counted per page load                                        |
+| ---------------------- | ------------------------------------------------------------ |
+| `$pageview`            | Once on the workshop, gallery or direct design landing       |
+| `poel_opened`          | Once per animal, with the first source and pattern           |
+| `poel_link_copied`     | First successful clipboard copy per animal and pattern       |
+| `poel_3mf_downloaded`  | First 3MF download started per animal and pattern            |
+| `poel_postcard_action` | First successful share or PNG download start for each method |
+
+Postcard events include the format (`square` or `story`) and the method
+(`share_file`, `share_link` or `download_png`). Cancellations cost no events.
+A resolved system share request does not confirm delivery.
+
+Use gallery picks to measure choice separately from shared links and arrow
+navigation. Saved and recent picks use the `library` source. Changing sliders, switching modes and refreshing the gallery cost
+no events. A download cannot confirm a completed print.
+
+Keep [cookieless tracking](https://posthog.com/tutorials/cookieless-tracking)
+enabled in PostHog. Visitor counts are estimates and the same visitor can count
+again on another day. Analytics stores no browser identifier and sends no
+design hash, print settings, full referrer path or arbitrary query string.
+Copied links omit campaign tags.
 
 ## Using poel
 
@@ -121,12 +185,50 @@ Use the arrows or the animal menu to switch between
 18 designs across 14 species, including three dogs, two pigeons and two frogs.
 Each design has its own short, fictional Berlin food story. Edit the English
 captions in `src/projects/poel/stories.ts`.
-Links without an animal still open the original frog. Each link stores
-the animal, pattern, colors, seed, editor mode and print settings in the URL fragment.
-Reloading a shared link reproduces the drawing. Each character has a fixed
-spot in the gallery, in the same order as the editor menu. **Refresh** or
+Each character has a fixed
+spot in the gallery, in the same order as the editor menu. **Shuffle** or
 reload the gallery to randomize colors and patterns. Going back from the
 editor preserves the current designs.
+
+In **Design**, press **Randomize** to try a different pattern and skin color
+on the same animal. Shuffle just the pattern or colors with the smaller
+buttons. Lock individual colors to keep them through a shuffle. Manual edits
+and presets can override locks. Changing inventory clears locks.
+
+Undo and redo up to 20 design changes with the arrows or **Ctrl/Cmd+Z**
+and **Ctrl/Cmd+Shift+Z**. **Reset** returns to the opening design. These
+actions keep the current print settings. Use **Save** on the drawing to keep
+this version in the current browser. Press **Saved** to remove it. In the gallery,
+**My poels** appears once a design is saved or visited. **Saved** uses local
+storage and updates across tabs. **Recent** keeps the last 20 distinct designs
+in this tab. The clock on the drawing opens Recent. Both lists store only design
+hashes. If storage is unavailable, favorites last until the page closes or reloads.
+
+### Sharing a design
+
+**Copy design link** shares the animal, colors and active pattern settings.
+For example, [this panda](https://spaetierei.github.io/spaetierei/poel/#2DQMAAAAqXAEoHi4iLA)
+wears white daisies on green. The link works without an account or a URL service.
+It always uses the current artwork and pattern algorithms.
+
+**Share** generates a square (1080 × 1080) or story (1080 × 1920) PNG
+locally, with the animal, its food story and a QR code for the design.
+Save it or use the system share sheet where supported. Devices that can't
+share the file can still share the link. The QR encoder loads on demand.
+The preview in a chat uses the common project image. Send the PNG to show your
+specific design. **Share PNG** includes the image and link, while **Share link**
+sends just the URL. The QR in either format leads to the same design.
+
+**Design** uses a fixed 30 mm reference width. With the automatic outline,
+**3D print** keeps dots, hearts and daisies in the same positions and scales
+them with the body from 30 mm upwards. Below 30 mm or with a custom outline,
+the layout can change to preserve printable sizes and gaps. Switching modes
+keeps your print settings. Reloading the page opens **Design** and resets
+print settings to their defaults.
+
+Older `#v=1&…` links still load their print settings. The editor replaces the
+address with a short design link. Reloading that link resets print settings.
+Old links without an animal select the original frog.
 
 ### Filaments
 
@@ -143,18 +245,27 @@ editor, this also recolors the current design if needed. You can still override
 individual colors or open someone else’s link unchanged. **Use all colors**
 restores the full gallery and keeps the selection for later.
 
+The inventory suggests up to three outlines per skin, favoring darker
+outlines and contrasting accents. A warning flags neighboring colors that
+look similar in OKLCH. This is a screen estimate. You can still print.
+
 The print list follows the 3MF slot order. Matching RGB values share a slot,
 so selecting Matte black or white also updates any matching Basic parts.
-The link records these finishes in the optional `matte` field. The 3MF contains
+The link preserves the selected finishes. The 3MF contains
 color assignments. Select the corresponding filament profiles in your slicer.
 
 ### 3D print
 
 Choose a pattern and colors in **Design**. Switch to **3D print** to adjust the
 size, outline and keychain. Both modes show the same flat SVG. **Download 3MF**
-builds the meshes and saves the file locally.
+builds the meshes and saves the file locally. **Body width** excludes the
+keychain. The preview reports the full bounding dimensions including the
+keychain. Expand **How to print** for slicer instructions and **Advanced settings** for
+OrcaSlicer overrides. If the thickness does not fit a whole number of layers,
+use the suggested thickness next to the field. The model reflects your chosen
+layer height. Set both layer heights in the slicer yourself.
 
-The default body is 30 mm wide and 3 mm thick. At 0.2 mm per layer, the first
+The default body is 40 mm wide and 3 mm thick. At 0.2 mm per layer, the first
 13 layers form the backing and the final 2 hold the design. The backing and
 sides use the outline color. The pattern is flush with the face. Pick 1, 2 or
 3 color layers and a total thickness that leaves at least one backing layer.
@@ -163,27 +274,70 @@ In OrcaSlicer, keep the parts together as one object, face up. Use the same
 layer height for the first and subsequent layers as in the editor. The file
 includes colors and filament assignments, with one slot per distinct color.
 Check the part names and filament mapping against the spools in your AMS.
-By default, the export requests Arachne walls, contour scarf seams and a
-zero seam gap for this object in OrcaSlicer. Uncheck the OrcaSlicer option
-before downloading to omit these overrides. Geometry, colors and filament
-assignments stay the same. The file contains no printer preset or G-code.
 
-**Arc fitting** requests G2/G3 moves across the entire OrcaSlicer project.
-Open the 3MF as a project to use the setting. Clear the checkbox to keep
-your profile's own arc policy, especially for firmware without G2/G3 support.
+Open the 3MF **as a project** in OrcaSlicer 2.5 or later to apply the
+[published settings](https://github.com/OrcaSlicer/OrcaSlicer/wiki/publish_3mf).
+The defaults in **Process → Global → Quality** are **Wall generator → Arachne**,
+**Scarf joint seam → Contour and hole** and **Seam gap → 0%**.
+They apply to the whole project, including any models you add later.
+You can change them in Global without clearing any object overrides.
+
+**Arc fitting** requests G2/G3 moves across the project. Clear its checkbox
+to keep your profile’s arc policy, especially for firmware without G2/G3 support.
 The slicer decides which paths are suitable for arcs.
+
+To keep your own process settings, uncheck the OrcaSlicer option before
+downloading. Geometry, colors and filament assignments stay the same.
+The file contains no printer preset or G-code. Importing geometry alone
+can skip the process settings.
 
 ## Project layout
 
 - `src/layouts/Workshop.astro` holds the shared workshop header and base styles.
+- `src/icons/` holds decorative SVGs. Register new files in `Icon.astro` and use
+  `<Icon name="Dice" />` to inline the markup at build time.
 - `src/pages/index.astro` lists the workshop projects. Add a project to the array there.
 - `src/pages/poel/` contains the animal gallery and editor.
-- `src/projects/poel/model.ts` defines the configuration and v1 URL format.
+- `src/projects/poel/model.ts` defines the configuration and seeded generator.
+- `links.ts` encodes and decodes designs. `legacy.ts` reads v1 links on demand.
 - `geometry/`, `patterns/` and `modifiers/` inside the project define the animals,
   their markings and the optional keychain. `svg.ts` renders the preview.
-- `editor.ts` handles browser events and history. `gallery.ts` draws cards as they approach the viewport.
+- `editor.ts` handles navigation and rendering. `history.ts` manages undo, redo
+  and design URLs. `library.ts` manages favorites and recent picks.
+- `gallery.ts` draws cards near the viewport. `share.ts` captures the design
+  and link when opening Share. `postcard.ts` draws PNGs on demand.
 - `print.ts` defines the backing and face. `print-controls.ts` loads the exporter
   on demand. `src/printing/` contains shared mesh and 3MF code.
+
+### Updating the font
+
+The site includes a Latin subset of Bricolage Grotesque with the full weight axis.
+The [OFL license](public/bricolage-OFL.txt) ships with the site. No font tooling is
+required for normal builds. To regenerate the asset, run from the project root
+with npm and uv installed.
+
+```sh
+work=$(mktemp -d)
+npm pack @fontsource-variable/bricolage-grotesque@5.3.2 --ignore-scripts --pack-destination "$work"
+tar -xzf "$work"/*.tgz -C "$work" package/files/bricolage-grotesque-latin-wght-normal.woff2 package/LICENSE
+uvx --from 'fonttools[woff]==4.69.1' pyftsubset "$work/package/files/bricolage-grotesque-latin-wght-normal.woff2" \
+  --flavor=woff2 --unicodes=U+0020-007E,U+00A0-00FF,U+0152-0153,U+0178,U+1E9E,U+2000-206F,U+20AC,U+2190-2199,U+2212 \
+  --output-file=src/assets/bricolage.woff2
+cp "$work/package/LICENSE" public/bricolage-OFL.txt
+```
+
+### Extending design links
+
+`#2` identifies the format. The rest is unpadded Base64URL. The first two bytes
+select the animal and pattern. Patterned designs add a big-endian 32-bit seed,
+scale, layout and one byte per active pattern control. Colors follow in role
+order. Each color is a permanent catalog code or byte 255 followed by RGB.
+
+Append animals and patterns to the ID lists in `links.ts`. Assign new color codes
+in `filaments.ts`. Never reuse codes or reorder existing fields. For new controls
+on existing patterns, append data after the colors and define the fallback for
+links without that data. Update the length checks and add a fixed example in
+`tests/links.test.ts`. Keep old decoders for incompatible format changes.
 
 ### Size and patterns
 
@@ -209,8 +363,9 @@ loose arrangements. Sparse designs get up to four more attempts to fit
 flowers into narrow spaces. The number of flowers depends on the available
 space and their sizes. The same seed and settings reproduce the same layout.
 Straight stripes use a minimum period of 4.8 mm (about 2 mm of color).
-Waves can taper. Each isolated pattern patch must fit a 2 mm disk. **Scale** stops at the limit for the current width.
-The requested scale returns when the animal is wide enough. Dots, hearts and
+Waves can taper. Each isolated pattern patch must fit a 2 mm disk. **Scale** uses the 30 mm design minimum
+even when printing larger. Existing links with lower scales still open. Smaller
+prints can apply a higher minimum without changing the saved design. Dots, hearts and
 daisies stay at least 0.8 mm away from the ink and each other. Small animals
 can fit fewer motifs. A warning appears if there is no space for even one.
 For stripes, **Bend** changes the wave and **Breakup** blends it into
@@ -223,9 +378,6 @@ Three more patterns use the same contour and print filters as stripes.
 and **Twist** rotates the center of the pattern. At small print sizes the
 editor limits the band density and keeps cell borders wide enough to print.
 
-Existing v1 links still load, but the revised silhouette
-and placement algorithm can change the appearance of an older design.
-
 ### Geometry and export
 
 `geometry/design.ts` builds the closed color regions in palette order.
@@ -233,8 +385,7 @@ The drawing uses 200 units per body width. The SVG preview uses the same
 geometry and reserves a fixed margin for the full rotation of the eyelet.
 While dragging a slider on a continuous pattern wider than 40 mm, the editor
 uses a coarser grid. At 100 mm and above it also defers print cleanup.
-Releasing the slider restores full precision before updating the link and
-enabling the 3MF download.
+Releasing the slider restores full precision before enabling the 3MF download.
 The curve approximation targets 0.01 mm in physical units. Bézier subdivision
 follows curvature, and ellipse segment counts depend on the physical radius.
 Stripes use a sampled field with a finer grid at larger widths. The tolerance

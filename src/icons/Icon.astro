@@ -1,0 +1,26 @@
+---
+// Keep local icons inline without emitting unused copies into dist.
+const icons = import.meta.glob<string>('./*.svg', {
+  eager: true,
+  query: '?raw',
+  import: 'default',
+});
+interface Props {
+  name:
+    | 'Accent'
+    | 'ArrowRight'
+    | 'Dice'
+    | 'Heart'
+    | 'Lock'
+    | 'Recent'
+    | 'Refresh'
+    | 'Shuffle'
+    | 'Story'
+    | 'Undo';
+}
+const markup = icons['./' + Astro.props.name + '.svg']
+  .trim()
+  .replace('xmlns="http://www.w3.org/2000/svg"', '');
+---
+
+<Fragment set:html={markup} />

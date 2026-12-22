@@ -1,14 +1,14 @@
 import { createNoise2D } from 'simplex-noise';
 
 import { patternRandom, type Poel, type fieldControls } from '../model';
-import { minMotifMm, patternSize } from './size';
+import { designWidth, minMotifMm, patternSize } from './size';
 
 function topo(p: Poel, size: number) {
   const noise = createNoise2D(patternRandom(p));
   // The zero contour stays put as bands grow towards the peaks and valleys.
   // Limit how many levels a small print can resolve.
   const extent = 58 / size;
-  const levels = 0.53 + (Math.min(1.45, p.width / 28) * p.bands) / 100;
+  const levels = 0.53 + ((Math.min(designWidth, p.width) / 28) * p.bands) / 100;
   const twist = p.twist * 0.035;
   return (x: number, y: number) => {
     const u = (x - 100) / 200;

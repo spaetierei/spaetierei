@@ -1,3 +1,4 @@
+import { lowContrast, shuffledPalette } from './contrast';
 import { control, get, input } from './controls';
 import {
   basic,
@@ -24,6 +25,26 @@ let enabled = stock.length >= 2 && saved[0] !== 'off';
 export let choices = combinations(enabled ? stock : []);
 
 const roles = document.querySelectorAll<HTMLButtonElement>('[data-role]');
+const locks = [...document.querySelectorAll<HTMLButtonElement>('[data-lock]')];
+function updateShuffle() {
+  control('shuffle-palette', HTMLButtonElement).disabled = locks.every(
+    (b) => b.hidden === true || b.getAttribute('aria-pressed') === 'true',
+  );
+}
+export function unlock() {
+  locks.forEach((button) => {
+    button.setAttribute('aria-pressed', 'false');
+  });
+}
+export function rollPalette(count: number) {
+  picker.hidden = true;
+  return shuffledPalette(
+    choices,
+    palette,
+    locks.map((b) => b.getAttribute('aria-pressed') === 'true'),
+    count,
+  );
+}
 const presets = document.querySelector<HTMLElement>('.palettes')!;
 const stockButtons = document.querySelectorAll<HTMLButtonElement>('[data-stock]');
 const picker = get('picker');
@@ -99,6 +120,7 @@ const inventory = chips('stock', (id) => {
 });
 
 function saveStock(use: boolean) {
+  unlock();
   stock = draft;
   enabled = use;
   choices = combinations(use ? stock : []);
@@ -147,6 +169,12 @@ function showRole() {
 }
 
 export function startPalettes(apply: (ids: string[]) => void, refresh: () => void) {
+  locks.forEach((button) => {
+    button.addEventListener('click', () => {
+      button.setAttribute('aria-pressed', String(button.getAttribute('aria-pressed') !== 'true'));
+      updateShuffle();
+    });
+  });
   change = apply;
   onStock = refresh;
   drawPresets();
@@ -172,7 +200,7 @@ export function startPalettes(apply: (ids: string[]) => void, refresh: () => voi
       colors.show(enabled ? 3 : basic.has(id) ? 0 : matte.has(id) ? 1 : 2);
       showRole();
       if (!picker.hidden) {
-        picker.scrollIntoView({ block: 'nearest' });
+        get('done').scrollIntoView({ block: 'start' });
       }
     });
   });
@@ -215,6 +243,16 @@ export function restorePalette(p: Poel) {
 
 export function showPalette(ids: string[], count: number) {
   palette = ids;
+  const clash = lowContrast(ids.slice(0, count));
+  const warning = get('contrast');
+  warning.hidden = clash < 0;
+  if (clash > 0) {
+    warning.textContent =
+      roles[clash - 1].dataset.role +
+      ' and ' +
+      roles[clash].dataset.role +
+      ' may blend together in print.';
+  }
   if (role >= count) {
     picker.hidden = true;
   }
@@ -227,9 +265,11 @@ export function showPalette(ids: string[], count: number) {
     }
   });
   roles.forEach((b, i) => {
+    locks[i].hidden = i >= count;
     b.hidden = i >= count;
     b.querySelector('i')!.style.background = '#' + hex(ids[i]);
     b.querySelector('small')!.textContent = colorName(ids[i]);
   });
+  updateShuffle();
   showRole();
 }

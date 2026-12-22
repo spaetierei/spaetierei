@@ -1,7 +1,20 @@
-import { control, get, input } from './controls';
+import { getBoundsPathsD } from 'clipper2-ts';
+
+import { track } from '../../analytics';
+import {
+  control,
+  get,
+  input,
+  sliders,
+  layers as layerSelect,
+  numeric,
+  widthMarks,
+  widthSlider,
+} from './controls';
 import { filamentName, hex } from './filaments';
 import type { design } from './geometry/design';
-import { filamentIds, type Poel } from './model';
+import { designDefaults, filamentIds, type Poel } from './model';
+import { widths } from './widths';
 
 const download = control('download', HTMLButtonElement);
 const orca = input('orca-quality');
@@ -20,6 +33,7 @@ download.addEventListener('click', () => {
 });
 
 function message(text: string) {
+  get('print-spec').hidden = Boolean(text);
   get('print-error').hidden = !text;
   get('print-error').textContent = text;
 }
@@ -38,6 +52,12 @@ export function updatePrint(p: Poel, drawing: ReturnType<typeof design> | undefi
     const ids = [
       ...new Set(filamentIds(p).filter((_, i) => i === 0 || (drawing.regions[i]?.length ?? 0) > 0)),
     ];
+    get('print-spec').textContent = [
+      width + ' mm',
+      thickness + ' mm thick',
+      ids.length + (ids.length === 1 ? ' color' : ' colors'),
+      layers + (layers === 1 ? ' top layer' : ' top layers'),
+    ].join(' · ');
     spools.innerHTML =
       '<strong>Filaments · ' +
       ids.length +
@@ -48,12 +68,19 @@ export function updatePrint(p: Poel, drawing: ReturnType<typeof design> | undefi
             `<div><i style="background:#${hex(id)}"></i>${i + 1}. ${filamentName(id)}</div>`,
         )
         .join('');
+    const box = getBoundsPathsD(drawing.boundary);
+    const mm = (size: number) => Number(((size * width) / 200).toFixed(1));
+    get('dimensions').textContent =
+      [mm(box.right - box.left), mm(box.bottom - box.top), thickness].join(' × ') + ' mm';
   }
-  get('dimensions').textContent = width + ' mm wide · ' + thickness + ' mm thick';
-  get('print-summary').textContent =
-    'The design covers the top ' + depth + ' mm. The back and sides use the outline color.';
+  get('layer-hint').textContent = layerHeight + ' mm';
+  get('adjusted').hidden =
+    p.pattern === 'Solid' || (width >= designDefaults.width && p.outline === null);
+  get('layer-fix').hidden = true;
+  get('print-summary').textContent = 'The back and sides use the outline color.';
   message('');
   if (!drawing) {
+    get('print-spec').hidden = true;
     return;
   }
   if (get('print-controls').querySelector(':invalid')) {
@@ -66,13 +93,21 @@ export function updatePrint(p: Poel, drawing: ReturnType<typeof design> | undefi
     const minCount = Math.max(layers + 1, Math.ceil(1 / layerHeight));
     const maxCount = Math.floor(100 / layerHeight);
     const next = Math.min(maxCount, Math.max(minCount, Math.round(count))) * layerHeight;
-    message(
-      'Allow a whole number of layers and at least one backing layer. Try ' +
-        next.toFixed(2) +
-        ' mm thick.',
-    );
+    const fix = control('fix-thickness', HTMLButtonElement);
+    fix.value = next.toFixed(2);
+    fix.textContent = 'Use ' + fix.value + ' mm';
+    get('layer-fix').hidden = false;
+    message('Try ' + fix.value + ' mm for whole layers.');
     return;
   }
+  get('print-summary').textContent =
+    count -
+    layers +
+    ' backing ' +
+    (count - layers === 1 ? 'layer' : 'layers') +
+    ' in the outline color. The design covers the top ' +
+    depth +
+    ' mm.';
   if (p.pattern !== 'Solid' && drawing.regions[2].length === 0) {
     message('Increase the width to fit the pattern at a printable size.');
     return;
@@ -82,35 +117,17 @@ export function updatePrint(p: Poel, drawing: ReturnType<typeof design> | undefi
   pending = { p, drawing };
 }
 async function save(job: Job) {
-  const { p, drawing } = job;
-  const { width } = p;
   const options = { orcaQuality: orca.checked, arcFitting: arcs.checked };
   download.disabled = true;
   message('');
   try {
-    const [{ printModel }, { threeMF }] = await Promise.all([
-      import('./print'),
-      import('../../printing/three-mf'),
-    ]);
+    const { downloadModel } = await import('./print');
     // A settings change or navigation invalidates the pending download.
     if (pending !== job) {
       return;
     }
-    const bytes = threeMF(printModel(p, drawing), options);
-    const blob = new Blob([new Uint8Array(bytes)], { type: 'model/3mf' });
-    const link = document.createElement('a');
-    link.download =
-      'poel-' +
-      (p.animal === 'frog' ? '' : p.animal + '-') +
-      p.pattern.toLowerCase() +
-      '-' +
-      width +
-      'mm.3mf';
-    link.href = URL.createObjectURL(blob);
-    link.click();
-    setTimeout(() => {
-      URL.revokeObjectURL(link.href);
-    }, 30000);
+    downloadModel(job.p, job.drawing, options);
+    track('poel_3mf_downloaded', job.p);
   } catch (error) {
     console.error(error);
     if (pending === job) {
@@ -121,4 +138,74 @@ async function save(job: Job) {
       download.disabled = false;
     }
   }
+}
+
+export function startInputs(
+  value: () => Poel,
+  refresh: (change?: 'settings' | 'eyelet' | 'pattern') => void,
+  slide: (slider: HTMLInputElement) => void,
+) {
+  const fix = control('fix-thickness', HTMLButtonElement);
+  fix.addEventListener('click', () => {
+    value().thickness = Number(fix.value);
+    refresh('settings');
+    input('thickness').focus();
+  });
+  widthSlider.addEventListener('input', () => {
+    value().width = widths[widthSlider.valueAsNumber];
+    slide(widthSlider);
+  });
+  widthMarks.forEach((mark) => {
+    mark.addEventListener('click', () => {
+      value().width = Number(mark.dataset.width);
+      refresh();
+    });
+  });
+
+  sliders.forEach((key) => {
+    const slider = input(key);
+    slider.addEventListener('input', () => {
+      value()[key] = slider.valueAsNumber;
+      if (key === 'position') {
+        refresh('eyelet');
+      } else {
+        slide(slider);
+      }
+    });
+  });
+  input('outline').addEventListener('input', () => {
+    value().outline = input('outline').valueAsNumber;
+    slide(input('outline'));
+  });
+  get('auto').addEventListener('click', () => {
+    value().outline = null;
+    refresh();
+  });
+  numeric.forEach((key) => {
+    const field = input(key);
+    field.addEventListener('input', () => {
+      if (field.validity.valid) {
+        value()[key] = field.valueAsNumber;
+      }
+      if (key === 'width' && field.validity.valid) {
+        slide(field);
+      } else {
+        refresh('settings');
+      }
+    });
+    field.addEventListener('blur', () => {
+      if (!field.validity.valid) {
+        field.value = String(value()[key]);
+        refresh('settings');
+      }
+    });
+  });
+  layerSelect.addEventListener('change', () => {
+    value().layers = Number(layerSelect.value);
+    refresh('settings');
+  });
+  input('keychain').addEventListener('change', () => {
+    value().keychain = input('keychain').checked;
+    refresh('eyelet');
+  });
 }

@@ -1,5 +1,7 @@
 ---
+import preview from '../../assets/poel-share.png';
 import ShareMeta from '../../components/ShareMeta.astro';
+import Icon from '../../icons/Icon.astro';
 import Workshop from '../../layouts/Workshop.astro';
 import { animals, animalName } from '../../projects/poel/geometry/animals';
 import { patterns, fieldControls } from '../../projects/poel/model';
@@ -7,69 +9,38 @@ import { stories } from '../../projects/poel/stories';
 import { widths, widthMarks } from '../../projects/poel/widths';
 
 import '../../projects/poel/style.css';
+import '../../projects/poel/actions.css';
 ---
 
 <Workshop title="poel">
   <ShareMeta
     slot="head"
+    preview={preview}
     title="poel — Design a happy little animal · spaetierei"
-    description="Play with colors and patterns, then 3D print your own poel. Inspired by the street art of @frog.ur in Friedrichshain, Berlin."
-    alt="Three smiling frogs with blue stripes, white daisies on green, and red hearts on pink."
+    description="Pick a Berlin animal, play with colors and patterns, then 3D print a gift or send a postcard to a friend."
+    alt="A striped cat, a panda in daisies, a pink piglet and a Berlin dog in shades."
   />
   <div slot="project" class="project">
     <h1>
-      poel
-      <svg width="48" height="49" viewBox="0 0 48 49" aria-hidden="true" fill="var(--accent)">
-        <path d="M4 28Q0 24 6 6Q10 -1 14 4Q16 9 9 27Q7 30 4 28M15 31Q13 28 31 12Q37 8 39 15Q40 19 20 34Q15 36 15 31M22 41Q25 37 42 36Q49 36 47 42Q45 46 23 46Q19 45 22 41" />
-      </svg>
+      <a id="poel-home" href={Astro.url.pathname}>
+        poel
+        <Icon name="Accent" />
+      </a>
     </h1>
+    <p id="link-tip" hidden>
+      Edit, share or print<span> your own poel</span>.
+    </p>
     <p id="prompt">
       Pick a poel<span> to make it yours</span>.
     </p>
   </div>
-  <nav slot="nav">
-    <button id="about">
-      About<span> poel</span>
-    </button>
-    <a href="https://www.instagram.com/frog.ur/" target="_blank" rel="noopener">
-      @frog.ur
-      <svg
-        width="16"
-        height="16"
-        viewBox="0 0 16 16"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        aria-hidden="true"
-      >
-        <path d="M3 13 13 3M3 3h10v10" />
-      </svg>
-    </a>
-  </nav>
-
-  <dialog id="about-dialog" aria-labelledby="about-title">
-    <form method="dialog">
-      <button aria-label="Close">×</button>
-    </form>
-    <h2 id="about-title">About poel</h2>
-    <p>
-      The frogs on the walls and bridges of Friedrichshain, Berlin, look like they’ve just had a
-      good meal. We call them poels, from the Russian <span lang="ru">поел</span>.
-    </p>
-    <p>
-      A tribute to the street art of <a href="https://www.instagram.com/frog.ur/">@frog.ur</a>.
-    </p>
-    <p>
-      Local prototype. Please keep these designs private while we check permissions with the artist.
-    </p>
-  </dialog>
 
   <dialog id="stock" aria-labelledby="stock-title">
     <form method="dialog">
       <button aria-label="Close">×</button>
     </form>
     <h2 id="stock-title">My filaments</h2>
-    <p>Pick 2+ Bambu PLA colors for the gallery. Saved in this browser.</p>
+    <p>Pick 2+ Bambu PLA colors for the gallery and Randomize. Saved in this browser.</p>
     <div class="modes" id="stock-tabs">
       <button>PLA Basic</button>
       <button>PLA Matte</button>
@@ -84,46 +55,112 @@ import '../../projects/poel/style.css';
   <p id="stock-warning" role="status" hidden>
     Storage unavailable. Filaments will reset on reload.
   </p>
+  <dialog id="library" aria-label="My poels">
+    <form method="dialog">
+      <button aria-label="Close">×</button>
+    </form>
+    <h2>My poels</h2>
+    <div class="modes">
+      <button id="saved" data-shelf="saved">
+        Saved
+      </button>
+      <button id="recent" data-shelf="recent">
+        Recent
+      </button>
+    </div>
+    <p id="shelf-note"></p>
+    <div id="collection"></div>
+  </dialog>
+  <dialog id="postcard" aria-labelledby="share-title">
+    <form method="dialog">
+      <button aria-label="Close">×</button>
+    </form>
+    <h2 id="share-title">Share your poel</h2>
+    <div class="modes">
+      <button id="square" aria-pressed="true">
+        Square
+      </button>
+      <button id="story-format" aria-pressed="false">
+        Story
+      </button>
+    </div>
+    <canvas id="postcard-preview" aria-label="Postcard preview"></canvas>
+    <p id="share-status" role="status"></p>
+    <input id="card-link" aria-label="Postcard link" readonly hidden />
+    <div class="share-options">
+      <a id="save-card" download>
+        Save PNG
+      </a>
+      <button id="send-card" hidden>
+        Share
+      </button>
+      <button id="share-copy">Copy link</button>
+    </div>
+  </dialog>
+  <p id="library-warning" role="status" hidden>
+    Storage unavailable. Saved designs will disappear on reload.
+  </p>
   <section id="gallery">
-    <div class="intro">
-      <div class="story">
-        <p>
-          <strong>Poel</strong> means “he’s eaten” (<i lang="de">er hat gegessen</i>). It all
-          started with{' '}
-          <a href="https://www.instagram.com/frog.ur/" target="_blank" rel="noopener">
-            @frog.ur
-          </a>
-          ’s street art in Friedrichshain.
-        </p>
-        <p>
-          <strong>Every poel has a story.</strong> Find one that reminds you of a friend. Play with
-          the pattern. 3D print it in their favorite colors. Give it to them and enjoy the grin.
-        </p>
+    <p id="broken-link" role="alert" hidden>
+      We couldn’t open this design. Check the full link or pick another poel below.
+    </p>
+    <div class="guide">
+      <h2>
+        Make a poel.{' '}
+        <span>
+          Make someone <em>smile.</em>
+        </span>
+      </h2>
+      <p class="origin">
+        Poel (<span lang="ru">поел</span>) means “he’s eaten” (<i lang="de">er hat gegessen</i>). It
+        all started with{' '}
+        <a href="https://www.instagram.com/frog.ur/" target="_blank" rel="noopener">
+          @frog.ur
+        </a>
+        ’s street art in Friedrichshain, Berlin.
+      </p>
+      <ol aria-label="How to make a poel">
+        <li>
+          <strong>Design it</strong>
+          <span>Pick an animal and play with colors and patterns.</span>
+        </li>
+        <li>
+          <strong>3D print it</strong>
+          <span>Download the 3MF and print in up to four colors.</span>
+        </li>
+        <li>
+          <strong>Gift it</strong>
+          <span>Give your poel to a friend and see their face light up.</span>
+        </li>
+      </ol>
+      <p class="postcard-tip">
+        No printer? Tap <strong>Share</strong> to send a postcard.
+      </p>
+    </div>
+    <div class="batch">
+      <div>
+        <h2>Every poel has a story.</h2>
+        <p>Shuffle for random colors and patterns.</p>
       </div>
-      <div class="batch">
-        <p>Random colors and patterns on every reload.</p>
-        <div class="batch-actions">
-          <button data-stock>My filaments</button>
-          <button id="regenerate" type="button" aria-controls="grid">
-            <svg
-              width="19"
-              height="19"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2.4"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M21 4v6h-6M3 20v-6h6M21 10a9 9 0 0 0-15-4.5M3 14a9 9 0 0 0 15 4.5" />
-            </svg>
-            Refresh
-          </button>
-        </div>
+      <div class="batch-actions">
+        <button data-library="saved" class="saved-link" hidden>
+          My poels
+        </button>
+        <button data-stock>My filaments</button>
+        <button id="regenerate" type="button" aria-controls="grid">
+          <Icon name="Refresh" />
+          Shuffle
+        </button>
       </div>
     </div>
+    <template id="card-label">
+      <span></span>
+      <b>
+        <Icon name="Story" />
+      </b>
+    </template>
     <div id="grid"></div>
+    <p class="project-note">Poel is a personal, non-commercial project.</p>
   </section>
   <section id="editor" hidden>
     <div class="animal-bar">
@@ -146,9 +183,17 @@ import '../../projects/poel/style.css';
       <figure class="portrait">
         <div class="stage">
           <small id="no-room" role="status" hidden>
-            Pattern too big. Increase width in 3D print.
+            Widen to fit pattern.
           </small>
           <div id="preview"></div>
+          <button data-library="recent" aria-label="Recent designs" title="Recent designs">
+            <Icon name="Recent" />
+          </button>
+          <button id="favorite" aria-pressed="false">
+            <Icon name="Heart" />
+            <span id="favorite-label">Save</span>
+          </button>
+          <small id="save-status" role="status"></small>
           <span id="dimensions" hidden></span>
         </div>
         <figcaption id="anecdote" aria-live="polite" aria-atomic="true">
@@ -168,15 +213,38 @@ import '../../projects/poel/style.css';
             3D print
           </button>
         </div>
+        <div class="actions" id="design-toolbar">
+          <div id="design-actions">
+            <button id="undo" aria-label="Undo" title="Undo">
+              <Icon name="Undo" />
+            </button>
+            <button id="redo" aria-label="Redo" title="Redo">
+              <Icon name="Undo" />
+            </button>
+            <button id="randomize" title="Randomize pattern and colors">
+              <Icon name="Dice" /> Randomize
+            </button>
+            <button id="share">Share</button>
+          </div>
+        </div>
         <div id="design-controls">
           <fieldset>
             <legend>Pattern</legend>
+            <button
+              class="shuffle"
+              id="shuffle-pattern"
+              aria-label="Shuffle pattern only"
+              title="Shuffle pattern only"
+            >
+              <Icon name="Shuffle" /> Pattern only
+            </button>
             <div class="options">
               {patterns.map((name) => (
                 <button data-pattern={name}>{name}</button>
               ))}
             </div>
             <div class="pattern-controls">
+              <p class="solid-tip">Pick a pattern to add detail.</p>
               {[
                 ['scale', 'Scale', 50, 180, '%'],
                 ['layout', 'Layout', 1, 100, ''],
@@ -210,6 +278,9 @@ import '../../projects/poel/style.css';
           </fieldset>
           <fieldset>
             <legend>Palette</legend>
+            <button class="shuffle" id="shuffle-palette" title="Shuffle unlocked colors">
+              <Icon name="Shuffle" /> Shuffle colors
+            </button>
             <button data-stock>My filaments</button>
             <div class="palettes"></div>
             <div class="colors">
@@ -221,7 +292,24 @@ import '../../projects/poel/style.css';
                 </button>
               ))}
             </div>
+            <div class="locks">
+              {['Outline', 'Skin', 'Pattern', 'Center'].map((name) => (
+                <button
+                  data-lock={name}
+                  aria-label={'Lock ' + name}
+                  title={'Keep ' + name.toLowerCase() + ' when shuffling colors'}
+                  aria-pressed="false"
+                >
+                  <Icon name="Lock" />
+                </button>
+              ))}
+            </div>
+            <p id="contrast" role="status" hidden></p>
             <div id="picker" hidden>
+              <div class="picker-footer">
+                <span id="ink-name" role="status"></span>
+                <button id="done">Done</button>
+              </div>
               <div
                 class="modes"
                 id="color-tabs"
@@ -239,16 +327,12 @@ import '../../projects/poel/style.css';
               <label id="custom" hidden>
                 Custom color <input type="color" id="custom-color" />
               </label>
-              <div class="picker-footer">
-                <span id="ink-name" role="status"></span>
-                <button id="done">Done</button>
-              </div>
             </div>
           </fieldset>
         </div>
         <div id="print-controls" hidden>
           <label class="line">
-            Width{' '}
+            Body width{' '}
             <span>
               <input id="width" type="number" step="1" min="10" max="2000" required /> mm
             </span>
@@ -276,9 +360,22 @@ import '../../projects/poel/style.css';
           <label class="line">
             Thickness
             <span>
-              <input id="thickness" type="number" step="0.01" min="1" max="100" required /> mm
+              <input
+                id="thickness"
+                aria-describedby="layer-fix"
+                type="number"
+                step="0.01"
+                min="1"
+                max="100"
+                required
+              />{' '}
+              mm
             </span>
           </label>
+          <div id="layer-fix" hidden>
+            <span>Use whole layers with at least one backing layer.</span>
+            <button id="fix-thickness"></button>
+          </div>
           <label class="line">
             Layer height
             <span>
@@ -319,30 +416,57 @@ import '../../projects/poel/style.css';
             <output></output>
           </label>
           <div id="spools"></div>
+          <p id="print-contrast" hidden></p>
           <p id="print-summary"></p>
+          <p id="adjusted" hidden>
+            Pattern may change to fit this size or outline.
+          </p>
+          <details id="advanced">
+            <summary class="line">Advanced settings</summary>
+            <label class="orca-quality">
+              <input id="orca-quality" type="checkbox" checked />
+              Use Arachne, scarf seams on contours and holes, and a 0% seam gap for the whole
+              OrcaSlicer project
+            </label>
+            <label class="orca-quality">
+              <input id="arc-fitting" type="checkbox" checked />
+              Arc fitting for the whole project (requires G2/G3)
+            </label>
+          </details>
+          <details class="print-note">
+            <summary>How to print</summary>
+            <ol>
+              <li>
+                Download the 3MF and open it as a project in OrcaSlicer. Keep all parts together,
+                face up.
+              </li>
+              <li>Match the colors to your filaments or AMS slots.</li>
+              <li>
+                Set both the first layer and the other layers to <strong id="layer-hint"></strong>{' '}
+                in your slicer.
+              </li>
+              <li>
+                Slice and check the top colors in Preview. Body width excludes the keychain. Check
+                the full size on the drawing.
+              </li>
+            </ol>
+            No printer? Ask a local makerspace or send a postcard.
+          </details>
+        </div>
+        <div class="secondary">
+          <button id="reset">Reset</button>
+          <button id="copy" aria-live="polite">
+            Copy design link
+          </button>
+        </div>
+        <input id="manual" aria-label="Link to your poel" readonly hidden />
+        <div class="actions" id="print-actions" hidden>
           <p id="print-error" role="alert" hidden></p>
-          <label class="orca-quality">
-            <input id="orca-quality" type="checkbox" checked />
-            Use Arachne and contour scarf seams with zero seam gap in OrcaSlicer
-          </label>
-          <label class="orca-quality">
-            <input id="arc-fitting" type="checkbox" checked />
-            Arc fitting for the whole project (requires G2/G3)
-          </label>
-          <button id="download" disabled>
+          <p id="print-spec"></p>
+          <button id="download" aria-describedby="print-spec print-error" disabled>
             Download 3MF
           </button>
-          <p class="print-note">
-            Open the 3MF in your slicer. Keep all parts together, face up. Match each color to a
-            filament. Use the layer height above for every layer. Slice, preview and print.
-            <br />
-            <strong>No printer?</strong> Ask a local makerspace about multicolor printing.
-          </p>
         </div>
-        <button id="copy" aria-live="polite">
-          Copy link
-        </button>
-        <input id="manual" aria-label="Link to your poel" readonly hidden />
       </div>
     </div>
   </section>

@@ -1,10 +1,11 @@
 import { expect, test } from 'vitest';
 
+import { decodeLegacy } from '../src/projects/poel/legacy';
+import { encode, decode } from '../src/projects/poel/links';
 import {
   colorCount,
-  decode,
   defaults,
-  encode,
+  designDefaults,
   gallery,
   patterns,
 } from '../src/projects/poel/model';
@@ -24,16 +25,25 @@ test('a gallery contains all eight patterns and no repeated neighboring colors',
 });
 
 test.each(gallery(123))(
-  'a shared link reproduces $animal with $pattern, a custom color and a keychain at zero',
+  'a link reproduces $animal with $pattern and custom ink, independently of print settings',
   (p) => {
     p.colors[0] = 'AA00FF';
-    p.keychain = true;
-    p.position = 0;
-    p.width = 60;
     const link = encode(p);
+    expect(
+      encode({
+        ...p,
+        keychain: true,
+        position: 0,
+        width: 60,
+        outline: 2,
+        thickness: 5,
+        layerHeight: 0.1,
+        layers: 3,
+      }),
+    ).toBe(link);
     const saved = decode(link)!;
-    expect(saved).toMatchObject({ width: 60, position: 0 });
-    const restoredSvg = svg(saved);
+    expect(saved).toMatchObject({ width: 40, keychain: false, outline: null });
+    const restoredSvg = svg({ ...saved, ...designDefaults });
     expect(restoredSvg).toEqual(svg(p));
     expect(restoredSvg).not.toMatch(/undefined|NaN|Infinity/u);
     expect(encode(saved)).toEqual(link);
@@ -41,9 +51,11 @@ test.each(gallery(123))(
 );
 
 test('only known versions, bounded dimensions and hex colors can enter the SVG', () => {
-  expect(decode('#v=2&pattern=solid')).toBeNull();
-  expect(decode('#v=1&pattern=bogus')).toBeNull();
-  const p = decode('#v=1&pattern=dots&colors=112233,445566,<script>&size=-1&scale=0&keychain=442')!;
+  expect(decodeLegacy('#v=2&pattern=solid')).toBeNull();
+  expect(decodeLegacy('#v=1&pattern=bogus')).toBeNull();
+  const p = decodeLegacy(
+    '#v=1&pattern=dots&colors=112233,445566,<script>&size=-1&scale=0&keychain=442',
+  )!;
   expect(p.colors).toEqual(defaults('Dots').colors);
   expect([p.width, p.scale, p.position]).toEqual([10, 50, 360]);
   expect(svg(p)).not.toContain('script');
@@ -62,8 +74,8 @@ test('layout and size variation are reproducible and bounded in shared links', (
     expect(svg(saved)).toEqual(svg(p));
     expect(svg({ ...p, layout: 1 })).not.toEqual(svg(p));
   }
-  expect(decode('#v=1&pattern=hearts')).toMatchObject({ layout: 1, variation: 40 });
-  expect(decode('#v=1&pattern=dots&layout=999&variation=-1')).toMatchObject({
+  expect(decodeLegacy('#v=1&pattern=hearts')).toMatchObject({ layout: 1, variation: 40 });
+  expect(decodeLegacy('#v=1&pattern=dots&layout=999&variation=-1')).toMatchObject({
     layout: 100,
     variation: 0,
   });

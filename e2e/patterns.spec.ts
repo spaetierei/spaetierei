@@ -1,5 +1,26 @@
 import { expect, test } from '@playwright/test';
 
+test('the shared cat keeps its ten hearts when switching to print and adding a keychain', async ({
+  page,
+}) => {
+  await page.goto('./poel/#2AQIxFOsIVQEoAAsX');
+  const url = page.url();
+  const hearts = page.locator('#preview svg path').last();
+  // Each heart starts at its tip. Its curve may have more segments at larger widths.
+  const tips = async () => (await hearts.getAttribute('d'))?.match(/M[\d.]+ [\d.]+/gu);
+  const design = await tips();
+  expect(design).toHaveLength(10);
+  await page.locator('#print-mode').click();
+  await expect(page.locator('#width')).toHaveValue('40');
+  expect(await tips()).toEqual(design);
+  await page.locator('#keychain').check();
+  await page.locator('#width').fill('80');
+  expect(await tips()).toEqual(design);
+  await page.locator('#design-mode').click();
+  expect(await tips()).toEqual(design);
+  expect(page.url()).toBe(url);
+});
+
 test('the panda can switch flower counts and restore three daisies from a link', async ({
   page,
 }) => {

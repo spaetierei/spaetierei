@@ -1,5 +1,6 @@
-import { maxOutlineMm, isField, fieldControls, type Poel } from './model';
-import { patternSize } from './patterns/size';
+import { track } from '../../analytics';
+import { animals, type Animal } from './geometry/animals';
+import { maxOutlineMm, isField, fieldControls, minDesignScale, type Poel } from './model';
 import { widths } from './widths';
 export function get(id: string) {
   const element = document.querySelector<HTMLElement>('#' + id);
@@ -33,17 +34,12 @@ export const sliders = [
 function updateRanges(current: Poel) {
   const stripes = current.pattern === 'Stripes';
   const fields: readonly string[] = isField(current.pattern) ? fieldControls[current.pattern] : [];
-  // Keep the requested scale in the link so increasing the width restores it.
-  const { minScale } = patternSize(current);
-  input('scale').min = String(Math.min(180, minScale));
+  // The scale control belongs to Design. Small prints enforce their own minimum.
+  input('scale').min = String(minDesignScale(current.pattern));
   for (const key of sliders) {
     const slider = input(key);
     if (key === 'position') {
       slider.parentElement!.hidden = !current.keychain;
-    } else if (key === 'scale' && minScale >= 180) {
-      slider.disabled = true;
-      slider.nextElementSibling!.textContent = 'Min size';
-      continue;
     } else if (key === 'scale' || key === 'layout') {
       slider.disabled = current.pattern === 'Solid';
     } else if (key === 'variation') {
@@ -96,5 +92,30 @@ export function updateSliders(current: Poel, line: number) {
 export function updatePattern(current: Poel) {
   patternButtons.forEach((b) => {
     b.setAttribute('aria-pressed', String(current.pattern === b.dataset.pattern));
+  });
+}
+
+const animal = control('animal', HTMLSelectElement);
+export function showAnimal(current: Poel, source?: 'library' | 'gallery' | 'picker' | 'link') {
+  if (source) {
+    track('poel_opened', current, source);
+  }
+  animal.value = current.animal;
+  for (const story of document.querySelectorAll<HTMLElement>('[data-story]')) {
+    story.setAttribute('aria-hidden', String(story.dataset.story !== current.animal));
+  }
+}
+export function startAnimals(select: (animal: Animal) => void) {
+  function chooseAnimal(index: number) {
+    select(animals[(index + animals.length) % animals.length]);
+  }
+  animal.addEventListener('change', () => {
+    chooseAnimal(animal.selectedIndex);
+  });
+  get('previous').addEventListener('click', () => {
+    chooseAnimal(animal.selectedIndex - 1);
+  });
+  get('next').addEventListener('click', () => {
+    chooseAnimal(animal.selectedIndex + 1);
   });
 }

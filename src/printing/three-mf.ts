@@ -18,13 +18,20 @@ function mesh(part: Part) {
 }
 
 export function threeMF(parts: Part[], { orcaQuality = false, arcFitting = false } = {}) {
-  // Arc fitting is a print-wide setting. Orca's GUI reads the selected keys
-  // from published metadata, while the CLI reads project_settings.config.
-  const arcs = orcaQuality && arcFitting;
-  const arcMetadata = arcs
+  // Keep the GUI's published process keys and the CLI's project JSON in sync.
+  // Leave the object free of overrides so edits in Global still reach the model.
+  const processSettings = {
+    wall_generator: 'arachne',
+    seam_slope_type: 'all',
+    seam_gap: '0%',
+    ...(arcFitting ? { enable_arc_fitting: 'enabled' } : {}),
+  };
+  const published = orcaQuality
     ? `<metadata name="orca_published">1</metadata>
-       <metadata name="orca_published_keys">["enable_arc_fitting"]</metadata>
-       <metadata name="orca_published_config">enable_arc_fitting = enabled</metadata>`
+       <metadata name="orca_published_keys">${JSON.stringify(Object.keys(processSettings))}</metadata>
+       <metadata name="orca_published_config">${Object.entries(processSettings)
+         .map(([key, value]) => key + ' = ' + value)
+         .join('\n')}</metadata>`
     : '';
   // A single build item preserves registration, including the floating face inlays.
   const colors = [...new Set(parts.map((part) => part.color))];
@@ -38,7 +45,7 @@ export function threeMF(parts: Part[], { orcaQuality = false, arcFitting = false
     <metadata name="Title">poel</metadata>
     <metadata name="Application">spaetierei</metadata>
     <metadata name="Description">Inspired by @frog.ur in Friedrichshain, Berlin.</metadata>
-    ${arcMetadata}
+    ${published}
     <resources>
       <basematerials id="1">${colors.map((c) => `<base name="#${c}" displaycolor="#${c}"/>`).join('')}</basematerials>
       ${components
@@ -54,15 +61,9 @@ export function threeMF(parts: Part[], { orcaQuality = false, arcFitting = false
     <build><item objectid="${assembly}"/></build>
   </model>`;
 
-  // Keep the process overrides on this object. Filament IDs are per part and start at 1.
-  const quality = orcaQuality
-    ? `<metadata key="wall_generator" value="arachne"/>
-       <metadata key="seam_slope_type" value="external"/>
-       <metadata key="seam_gap" value="0"/>`
-    : '';
+  // Filament IDs are per part and start at 1.
   const settings = `${xml}<config><object id="${assembly}">
     <metadata key="name" value="poel"/>
-    ${quality}
     ${components
       .map(
         ({ id, part, material }) =>
@@ -74,7 +75,7 @@ export function threeMF(parts: Part[], { orcaQuality = false, arcFitting = false
       .join('')}
   </object></config>`;
   const projectPath = 'Metadata/project_settings.config';
-  const projectType = arcs
+  const projectType = orcaQuality
     ? `<Override PartName="/${projectPath}" ContentType="application/json"/>`
     : '';
   return zipSync({
@@ -82,6 +83,6 @@ export function threeMF(parts: Part[], { orcaQuality = false, arcFitting = false
     '_rels/.rels': strToU8(relationships),
     '3D/3dmodel.model': strToU8(model),
     'Metadata/model_settings.config': strToU8(settings),
-    ...(arcs ? { [projectPath]: strToU8(JSON.stringify({ enable_arc_fitting: '1' })) } : {}),
+    ...(orcaQuality ? { [projectPath]: strToU8(JSON.stringify(processSettings)) } : {}),
   });
 }

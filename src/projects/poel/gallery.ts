@@ -1,6 +1,6 @@
 import { animalName } from './geometry/animals';
-import { design } from './geometry/design';
-import { gallery, encode } from './model';
+import { encode } from './links';
+import { designDefaults, gallery, type Poel } from './model';
 import { teasers } from './stories';
 import { svg } from './svg';
 
@@ -12,15 +12,12 @@ const queue = new Set<Element>();
 let frame = 0;
 function drawVisible() {
   frame = 0;
-  const start = performance.now();
-  for (const tile of queue) {
+  const tile = queue.values().next().value;
+  if (tile) {
     queue.delete(tile);
     drawings.get(tile)?.();
     drawings.delete(tile);
     observer.unobserve(tile);
-    if (performance.now() - start > 6) {
-      break;
-    }
   }
   if (queue.size > 0) {
     frame = requestAnimationFrame(drawVisible);
@@ -39,16 +36,29 @@ const observer = new IntersectionObserver(
       frame = requestAnimationFrame(drawVisible);
     }
   },
-  { rootMargin: '160px' },
+  { rootMargin: '64px' },
 );
+export function observeTile(tile: HTMLAnchorElement, p: Poel) {
+  drawings.set(tile, () => {
+    tile.insertAdjacentHTML('afterbegin', svg({ ...p, ...designDefaults }, undefined, 10));
+  });
+  observer.observe(tile);
+}
+export function clearTiles(grid: HTMLElement) {
+  for (const tile of grid.querySelectorAll('a')) {
+    observer.unobserve(tile);
+    queue.delete(tile);
+  }
+  grid.replaceChildren();
+}
 export function populate(
   grid: HTMLElement,
   choices: string[][],
   select: (tile: HTMLAnchorElement) => void,
 ) {
-  observer.disconnect();
-  queue.clear();
+  clearTiles(grid);
   const items = gallery(crypto.getRandomValues(new Uint32Array(1))[0], choices);
+  const label = document.querySelector<HTMLTemplateElement>('#card-label')!.content;
   const cards = items.map((p, i) => {
     const tile = document.createElement('a');
     tile.href = encode(p);
@@ -60,15 +70,10 @@ export function populate(
       'aria-label',
       `${number} ${teaser} Read the story and customize ${animalName(p.animal)}, ${p.pattern}`,
     );
-    tile.innerHTML = `<span>${number}</span>
-    <b><svg viewBox="0 0 20 20" fill="var(--paper)" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true">
-      <path d="M10 2C-.2 2-1 12 5 14L4 18L9 15Q19 15 19 8.5Q19 2 10 2Z"/>
-      <path stroke-width="2.3" stroke-linecap="round" d="M6 9h.1M10 9h.1M14 9h.1"/>
-    </svg>${teaser}</b>`;
-    drawings.set(tile, () => {
-      tile.insertAdjacentHTML('afterbegin', svg(p, design(p), 10));
-    });
-    observer.observe(tile);
+    tile.append(label.cloneNode(true));
+    tile.querySelector('span')!.textContent = number;
+    tile.querySelector('b')!.append(teaser);
+    observeTile(tile, p);
     tile.addEventListener('click', (event) => {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
         return;

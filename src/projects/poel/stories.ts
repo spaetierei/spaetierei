@@ -1,6 +1,6 @@
 import type { Animal } from './geometry/animals';
 
-// Only these short lines ship in the gallery script. Astro renders the full stories.
+// Only these short lines ship in the gallery script. Astro renders the full stories, reused for postcards.
 export const teasers = {
   frog: 'Seventeen flies…',
   cat: 'The last roll…',

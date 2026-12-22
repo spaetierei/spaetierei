@@ -10,7 +10,7 @@ function transitions(colors: boolean[]) {
 }
 
 test('Lava zoom crosses many more spots at the small end on a 30 mm frog', () => {
-  const frog = { ...defaults('Lava'), seed: 8781 };
+  const frog = { ...defaults('Lava'), width: 30, seed: 8781 };
   function crossings(scale: number) {
     const field = organicField({ ...frog, scale }, 'Lava');
     let count = 0;

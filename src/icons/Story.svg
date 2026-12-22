@@ -1,0 +1,12 @@
+<svg
+  xmlns="http://www.w3.org/2000/svg"
+  viewBox="0 0 20 20"
+  fill="var(--paper)"
+  stroke="currentColor"
+  stroke-width="1.7"
+  stroke-linejoin="round"
+  aria-hidden="true"
+>
+  <path d="M10 2C-.2 2-1 12 5 14L4 18L9 15Q19 15 19 8.5Q19 2 10 2Z" />
+  <path stroke-width="2.3" stroke-linecap="round" d="M6 9h.1M10 9h.1M14 9h.1" />
+</svg>

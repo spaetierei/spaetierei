@@ -5,7 +5,8 @@ import { animals } from '../src/projects/poel/geometry/animals';
 import { design } from '../src/projects/poel/geometry/design';
 import { intersect, offset, subtract } from '../src/projects/poel/geometry/polygons';
 import { body } from '../src/projects/poel/geometry/silhouette';
-import { decode, defaults, encode, gallery } from '../src/projects/poel/model';
+import { encode, decode } from '../src/projects/poel/links';
+import { defaults, designDefaults, gallery } from '../src/projects/poel/model';
 import { keychain, withKeychain } from '../src/projects/poel/modifiers/keychain';
 import { patternSize } from '../src/projects/poel/patterns/size';
 
@@ -17,8 +18,6 @@ test('each silhouette has one fixed spot in the gallery and its links restore th
       expect(decode(encode(item))?.animal).toBe(item.animal);
     }
   }
-  expect(decode('#v=1&pattern=solid')?.animal).toBe('frog');
-  expect(decode('#v=1&pattern=solid&animal=constructor')?.animal).toBe('frog');
 });
 
 test('each outline spans the same width and fits the pattern frame', () => {
@@ -51,8 +50,8 @@ test('daisies fill narrow bodies and stay clear of markings and other flowers', 
   }
 });
 
-test('panda layouts offer a mix of flower counts without reverting to lone flowers', () => {
-  const p = { ...defaults('Daisies'), animal: 'panda' as const, seed: 42 };
+test('panda layouts offer a mix of flower counts at the design reference scale', () => {
+  const p = { ...defaults('Daisies'), ...designDefaults, animal: 'panda' as const, seed: 42 };
   const counts = Array.from(
     { length: 100 },
     (_, i) => design({ ...p, layout: i + 1 }).regions[3].length,

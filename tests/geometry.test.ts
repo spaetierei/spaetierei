@@ -9,19 +9,23 @@ import {
   printableIslands,
 } from '../src/projects/poel/geometry/polygons';
 import { body, skin } from '../src/projects/poel/geometry/silhouette';
-import { decode, defaults, encode, outlineMm, patterns } from '../src/projects/poel/model';
+import { decodeLegacy } from '../src/projects/poel/legacy';
+import { encode, decode } from '../src/projects/poel/links';
+import { defaults, designDefaults, outlineMm, patterns } from '../src/projects/poel/model';
 import { keychain, withKeychain } from '../src/projects/poel/modifiers/keychain';
+import { patternSize } from '../src/projects/poel/patterns/size';
 
-test('automatic line weight has a physical minimum and custom settings survive sharing', () => {
+test('links preserve stripe breakup and leave physical line weight to the printer', () => {
   const p = defaults('Stripes');
-  expect(outlineMm(p)).toBe(1.2);
+  expect(outlineMm(p)).toBe(1.6);
   expect(outlineMm({ ...p, width: 60 })).toBe(2.4);
   expect(outlineMm({ ...p, width: 10 })).toBe(0.85);
   expect(outlineMm({ ...p, width: 10, outline: 10 })).toBe(0.85);
   p.outline = 1.55;
   p.breakup = 82;
-  expect(decode(encode(p))).toEqual(p);
-  expect(decode('#v=1&pattern=stripes')?.breakup).toBe(0);
+  expect(decode(encode(p))).toEqual({ ...p, outline: null });
+  expect(decodeLegacy('#v=1&pattern=stripes&outline=1.55')?.outline).toBe(1.55);
+  expect(decodeLegacy('#v=1&pattern=stripes')?.breakup).toBe(0);
 });
 
 test('each palette partitions the frog into disjoint regions', { timeout: 30000 }, () => {
@@ -62,6 +66,28 @@ test('motifs fit in the skin with clearance to markings and to each other', () =
       expect(intersect(offset([m], 159 / p.width, 0.004), motifs.slice(i + 1))).toHaveLength(0);
     }
     expect(design({ ...p, width: 10 }).regions[2].length).toBeLessThan(motifs.length);
+  }
+});
+
+test('default prints retain the design layout even at minimum motif size', () => {
+  for (const pattern of ['Hearts', 'Dots', 'Daisies'] as const) {
+    const p = { ...defaults(pattern), seed: 42, scale: 50, variation: 100 };
+    const bounds = (width: number) =>
+      design({ ...p, width })
+        .regions.slice(2)
+        .map((region) =>
+          region.map((path) => getBoundsPathsD([path])).toSorted((a, b) => a.left - b.left),
+        );
+    const original = bounds(designDefaults.width);
+    for (const [layer, paths] of bounds(p.width).entries()) {
+      expect(paths.length).toBeGreaterThan(0);
+      expect(paths).toHaveLength(original[layer].length);
+      for (const [i, box] of paths.entries()) {
+        for (const side of ['left', 'top', 'right', 'bottom'] as const) {
+          expect(Math.abs(box[side] - original[layer][i][side])).toBeLessThan(0.03);
+        }
+      }
+    }
   }
 });
 
@@ -195,4 +221,13 @@ test('discarding a narrow ring removes its hole but preserves printable islands 
   const kept = printableIslands([...thinRing, island], 2, 0.001);
   expect(kept).toHaveLength(1);
   expect(areaPathsD(kept)).toBeCloseTo(areaD(island));
+});
+
+test('the design minimum holds at print width and tighter limits only apply below 30 mm', () => {
+  const stripe = { ...defaults('Stripes'), scale: 84 };
+  expect(patternSize({ ...stripe, width: 29 }).minScale).toBeGreaterThan(100);
+  expect(patternSize({ ...stripe, width: 30 }).minScale).toBe(100);
+  expect(patternSize({ ...stripe, width: 40 }).size).toBe(
+    patternSize({ ...stripe, width: 30 }).size,
+  );
 });
