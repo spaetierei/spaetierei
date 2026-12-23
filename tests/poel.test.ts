@@ -35,14 +35,14 @@ test.each(gallery(123))(
         keychain: true,
         position: 0,
         width: 60,
-        outline: 2,
+        outlineLines: 5,
         thickness: 5,
         layerHeight: 0.1,
         layers: 3,
       }),
     ).toBe(link);
     const saved = decode(link)!;
-    expect(saved).toMatchObject({ width: 40, keychain: false, outline: null });
+    expect(saved).toMatchObject({ width: 40, keychain: false, outlineLines: null });
     const restoredSvg = svg({ ...saved, ...designDefaults });
     expect(restoredSvg).toEqual(svg(p));
     expect(restoredSvg).not.toMatch(/undefined|NaN|Infinity/u);

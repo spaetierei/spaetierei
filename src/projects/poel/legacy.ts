@@ -2,7 +2,8 @@ import { animals } from './geometry/animals';
 import {
   colorCount,
   defaults,
-  outlineMm,
+  lineCount,
+  lineWidth,
   isField,
   fieldControls,
   patterns,
@@ -61,7 +62,7 @@ export function decodeLegacy(hash: string): Poel | null {
   }
   const outline = Number(params.get('outline'));
   if (Number.isFinite(outline) && outline > 0) {
-    p.outline = outlineMm({ ...p, outline });
+    p.outlineLines = lineCount({ width: p.width, outlineLines: Math.round(outline / lineWidth) });
   }
   p.breakup = number('breakup', 0, 0, 100);
   p.bend = number('bend', p.bend, 0, 100);

@@ -86,7 +86,7 @@ export function updatePrint(p: Poel, drawing: ReturnType<typeof design> | undefi
   }
   get('layer-hint').textContent = layerHeight + ' mm';
   get('adjusted').hidden =
-    p.pattern === 'Solid' || (width >= designDefaults.width && p.outline === null);
+    p.pattern === 'Solid' || (width >= designDefaults.width && p.outlineLines === null);
   get('layer-fix').hidden = true;
   get('print-summary').textContent = 'The back and sides use the outline color.';
   message('');
@@ -185,11 +185,11 @@ export function startInputs(
     });
   });
   input('outline').addEventListener('input', () => {
-    value().outline = input('outline').valueAsNumber;
+    value().outlineLines = input('outline').valueAsNumber;
     slide(input('outline'));
   });
   get('auto').addEventListener('click', () => {
-    value().outline = null;
+    value().outlineLines = null;
     refresh();
   });
   numeric.forEach((key) => {

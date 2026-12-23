@@ -90,7 +90,7 @@ test('print adjustments survive mode changes and reset on reload or sharing', as
   await page.locator('#print-mode').click();
   await page.locator('#width').fill('20');
   await page.locator('#keychain').check();
-  await page.locator('#layers').selectOption('3');
+  await page.locator('#layers').selectOption('2');
   const printed = await preview.innerHTML();
   expect(printed).not.toEqual(original);
   expect(page.url()).toBe(url);
@@ -100,7 +100,7 @@ test('print adjustments survive mode changes and reset on reload or sharing', as
   expect(await preview.innerHTML()).toEqual(original);
   await page.locator('#print-mode').click();
   await expect(page.locator('#width')).toHaveValue('20');
-  await expect(page.locator('#layers')).toHaveValue('3');
+  await expect(page.locator('#layers')).toHaveValue('2');
   await expect(page.locator('#keychain')).toBeChecked();
   expect(await preview.innerHTML()).toEqual(printed);
   await page.reload();
@@ -108,7 +108,7 @@ test('print adjustments survive mode changes and reset on reload or sharing', as
   expect(await preview.innerHTML()).toEqual(original);
   await page.locator('#print-mode').click();
   await expect(page.locator('#width')).toHaveValue('40');
-  await expect(page.locator('#layers')).toHaveValue('2');
+  await expect(page.locator('#layers')).toHaveValue('3');
   await expect(page.locator('#keychain')).not.toBeChecked();
   const friend = await context.newPage();
   await friend.goto(page.url());
@@ -117,7 +117,7 @@ test('print adjustments survive mode changes and reset on reload or sharing', as
   await friend.locator('#print-mode').click();
   await expect(friend.locator('#width')).toHaveValue('40');
   await expect(friend.locator('#keychain')).not.toBeChecked();
-  await expect(friend.locator('#layers')).toHaveValue('2');
+  await expect(friend.locator('#layers')).toHaveValue('3');
   expect(requests.join(' ')).not.toMatch(/\/(?:legacy|print|three-mf)\.[^/]+\.js/u);
 });
 

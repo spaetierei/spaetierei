@@ -1,6 +1,14 @@
 import { track } from '../../analytics';
 import { animals, type Animal } from './geometry/animals';
-import { maxOutlineMm, isField, fieldControls, minDesignScale, type Poel } from './model';
+import {
+  maxOutlineLines,
+  lineCount,
+  outlineMm,
+  isField,
+  fieldControls,
+  minDesignScale,
+  type Poel,
+} from './model';
 import { widths } from './widths';
 export function get(id: string) {
   const element = document.querySelector<HTMLElement>('#' + id);
@@ -63,13 +71,17 @@ export const numeric = ['width', 'thickness', 'layerHeight'] as const;
 export const widthMarks = document.querySelectorAll<HTMLButtonElement>('[data-width]');
 export const widthSlider = input('width-slider');
 export const patternButtons = document.querySelectorAll<HTMLButtonElement>('[data-pattern]');
-export function updateSliders(current: Poel, line: number) {
-  input('outline').max = String(maxOutlineMm(current.width));
-  input('outline').disabled = current.width === 10;
-  input('outline').value = String(line);
-  get('line-value').textContent =
-    (current.outline === null ? 'Auto · ' : '') + line.toFixed(2) + ' mm';
-  control('auto', HTMLButtonElement).disabled = current.outline === null;
+export function updateSliders(current: Poel) {
+  const slider = input('outline');
+  const lines = lineCount(current);
+  const auto = current.outlineLines === null;
+  slider.max = String(maxOutlineLines(current.width));
+  slider.disabled = slider.min === slider.max;
+  slider.valueAsNumber = lines;
+  const label = lines + ' lines · ' + outlineMm(current) + ' mm';
+  slider.setAttribute('aria-valuetext', label);
+  get('line-value').textContent = (auto ? 'Auto · ' : '') + label;
+  control('auto', HTMLButtonElement).disabled = auto;
   updateRanges(current);
   input('keychain').checked = current.keychain;
   // Typed widths and saved links can fall between slider stops.

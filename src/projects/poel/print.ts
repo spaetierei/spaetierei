@@ -4,7 +4,7 @@ import { extrude } from '../../printing/mesh';
 import { threeMF, type ExportOptions } from '../../printing/three-mf';
 import { design } from './geometry/design';
 import { offset } from './geometry/polygons';
-import { isField, type Poel } from './model';
+import { isField, lineCount, lineWidth, type Poel } from './model';
 
 export function printModel(p: Poel, drawing = design(p)) {
   const scale = p.width / 200;
@@ -27,7 +27,12 @@ export function printModel(p: Poel, drawing = design(p)) {
       // when rounded to the mesh grid. Open with a 10 micron radius first.
       region = simplifyPathsD(offset(offset(region, -0.01, 0.00005), 0.01, 0.00005), 0.0002);
     }
-    parts.push(extrude(names[i], p.colors[i], region, baseHeight, p.thickness));
+    const part = extrude(names[i], p.colors[i], region, baseHeight, p.thickness);
+    if (i === 0) {
+      // Orca grows perimeters inward from both edges of the outline.
+      part.walls = { width: lineWidth, loops: Math.ceil(lineCount(p) / 2) };
+    }
+    parts.push(part);
   });
   return parts;
 }

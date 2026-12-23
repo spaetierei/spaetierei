@@ -14,7 +14,6 @@ import { decode, encode } from './links';
 import {
   type Poel,
   inks,
-  outlineMm,
   defaults,
   designDefaults,
   minDesignScale,
@@ -131,10 +130,6 @@ function refresh(request: 'pattern' | 'draft' | 'eyelet' | 'color' | 'settings' 
     preview.innerHTML = svg(view, model);
     get('no-room').hidden = current.pattern === 'Solid' || model.regions[2].length > 0;
   }
-  const line = outlineMm(view);
-  if (printing && current.outline !== null) {
-    current.outline = line;
-  }
   get('dimensions').hidden = !printing;
   get('print-contrast').hidden = get('contrast').hidden;
   get('print-contrast').textContent = get('contrast').textContent;
@@ -149,7 +144,7 @@ function refresh(request: 'pattern' | 'draft' | 'eyelet' | 'color' | 'settings' 
   if (!drafting && !(pressed instanceof HTMLInputElement && pressed.type === 'range')) {
     remember(current, palette);
   }
-  updateSliders(view, line);
+  updateSliders(view);
   if (printing) {
     updatePrint(current, drafting ? undefined : model);
   } else {

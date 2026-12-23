@@ -118,7 +118,7 @@ Pull requests, other branches and Monday checks only run verification.
   favorite, shuffle, then reopen the favorite. Check that the copied link works
   in a private tab. Scan the QR after the messenger has compressed the image.
 - Check one two-color print, one four-color print and one keychain in the slicer.
-  Verify the layer heights, the assembly, the filament order and the top two layers.
+  Verify the layer heights, the assembly, the filament order and the top three layers.
 - Ask a few friends to make an animal for someone, save a version and share
   their favorite. Ask what was confusing. [Feedback on GitHub](https://github.com/spaetierei/spaetierei/issues/new)
   is public. Omit private details and share a design link only if you want to.
@@ -276,8 +276,8 @@ OrcaSlicer overrides. If the thickness does not fit a whole number of layers,
 use the suggested thickness next to the field. The model reflects your chosen
 layer height. Set both layer heights in the slicer yourself.
 
-The default body is 40 mm wide and 3 mm thick. At 0.2 mm per layer, the first
-13 layers form the backing and the final 2 hold the design. The backing and
+The default body is 40 mm wide and 1.4 mm thick. At 0.2 mm per layer, the first
+4 layers form the backing (0.8 mm) and the final 3 hold the design (0.6 mm). The backing and
 sides use the outline color. The pattern is flush with the face. Pick 1, 2 or
 3 color layers and a total thickness that leaves at least one backing layer.
 
@@ -367,9 +367,18 @@ The slider moves in 1 mm steps up to 100 mm, then 10 mm up to 500 mm and
 Click a mark to try the approximate width of a coin, egg, palm, plate or door.
 The optional eyelet has a 4 mm hole and a 2 mm wall. Position defaults to
 310° clockwise from the top.
-The outline defaults to 4% of body width with a 0.85 mm minimum.
-Open **Outline thickness** for a manual override, or choose **Auto** to reset it.
-The 8.5% upper bound protects the face. At 10 mm the two limits coincide.
+
+Open **Outline** to set the rim thickness in 0.4 mm steps. **Auto** rounds 4%
+of the body width down to an even number of lines, with a minimum of two.
+At 40 mm the rim is four lines (1.6 mm). The 8.5% upper bound protects the face.
+The slider is disabled when only two lines fit. Old links with a thickness
+in millimeters use the nearest available line count.
+
+With OrcaSlicer settings enabled, the 3MF sets the inner and outer wall line
+widths to 0.4 mm on the Outline part only. The wall loop count is half the
+line count, rounded up, since Orca builds walls from both edges of the rim.
+Arachne can vary extrusion widths
+and path counts around curves and details. Check the toolpaths in Preview.
 
 **Layout** selects one of 100 arrangements for the current seed, including
 different waves and patches for stripes. **Size variation** goes from equal

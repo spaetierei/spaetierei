@@ -98,9 +98,9 @@ test('print errors are visible beside the download and a suggested thickness wor
   await page.goto(panda);
   await page.locator('#print-mode').click();
   await expect(page.locator('#print-spec')).toHaveText(
-    '40 mm · 3 mm thick · 4 colors · 2 top layers',
+    '40 mm · 1.4 mm thick · 4 colors · 3 top layers',
   );
-  await expect(page.locator('#print-summary')).toContainText('13 backing layers');
+  await expect(page.locator('#print-summary')).toContainText('4 backing layers');
   await page.locator('#thickness').fill('3.1');
   await expect(page.locator('#download')).toBeDisabled();
   const error = page.locator('#print-error');

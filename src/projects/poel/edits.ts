@@ -8,8 +8,8 @@ export function snapshot(p: Poel, palette: string[]): Snapshot {
 }
 
 export function restore(p: Poel, design: Poel) {
-  const { width, thickness, layerHeight, layers, outline, keychain, position } = p;
-  return { ...design, width, thickness, layerHeight, layers, outline, keychain, position };
+  const { width, thickness, layerHeight, layers, outlineLines, keychain, position } = p;
+  return { ...design, width, thickness, layerHeight, layers, outlineLines, keychain, position };
 }
 
 export class Edits {

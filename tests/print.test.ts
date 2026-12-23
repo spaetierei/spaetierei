@@ -88,6 +88,16 @@ test(
   },
 );
 
+test('default 3MF has four backing layers and three color layers at 0.2 mm', () => {
+  const p = defaults('Hearts');
+  expect(p).toMatchObject({ thickness: 1.4, layers: 3, layerHeight: 0.2 });
+  const [back, ...face] = printModel(p);
+  expect(new Set(back.vertices.map((v) => v[2]))).toEqual(new Set([0, 0.8]));
+  for (const part of face) {
+    expect(new Set(part.vertices.map((v) => v[2]))).toEqual(new Set([0.8, 1.4]));
+  }
+});
+
 test('one to three flat color layers share a face with the backing', () => {
   for (const layers of [1, 2, 3]) {
     const p = { ...defaults('Hearts'), thickness: 2.4, layerHeight: 0.16, layers };
@@ -189,13 +199,33 @@ test.each([
     expect(strFromU8(archive[config])).not.toMatch(
       /wall_generator|seam_slope_type|seam_gap|enable_arc_fitting/u,
     );
-    expect(strFromU8(archive[config])).toBe(strFromU8(plain[config]));
+    const overrides = strFromU8(archive[config]).match(/<part [^>]+>[^]*?<\/part>/gu)!;
+    const walls = overrides.filter((part) => part.includes('wall_line_width'));
+    expect(walls).toHaveLength(1);
+    expect(walls[0]).toContain('value="Outline #000000"');
+    expect(walls[0]).toContain('key="wall_loops" value="2"');
+    expect(walls[0]).toContain('key="outer_wall_line_width" value="0.4"');
+    expect(walls[0]).toContain('key="inner_wall_line_width" value="0.4"');
+    expect(strFromU8(plain[config])).not.toMatch(/wall_line_width|wall_loops/u);
     const original = strFromU8(plain[model]);
     expect(xml.slice(xml.indexOf('<resources>'))).toBe(
       original.slice(original.indexOf('<resources>')),
     );
   },
 );
+
+test.each([
+  [2, 1],
+  [3, 2],
+  [6, 3],
+])('a %i-line rim gets %i wall loops per side', (outlineLines, loops) => {
+  const parts = printModel({ ...defaults('Solid'), outlineLines });
+  const archive = unzipSync(threeMF(parts, { orcaQuality: true }));
+  const settings = strFromU8(archive['Metadata/model_settings.config']);
+  expect(settings.match(/key="wall_loops" value="\d+"/gu)).toEqual([
+    `key="wall_loops" value="${loops}"`,
+  ]);
+});
 
 test('turning off Orca settings also omits a previously selected arc option', () => {
   const parts = printModel(defaults('Solid'));

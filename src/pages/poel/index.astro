@@ -393,15 +393,15 @@ import '../../projects/poel/actions.css';
           </label>
           <details id="outline-settings">
             <summary class="line">
-              Outline thickness <span id="line-value"></span>
+              Outline <span id="line-value"></span>
             </summary>
             <div class="line-controls">
               <input
                 id="outline"
-                aria-label="Outline thickness in millimeters"
+                aria-label="Outline lines (0.4 mm each)"
                 type="range"
-                min="0.85"
-                step="0.01"
+                min="2"
+                step="1"
               />
               <button id="auto" type="button">
                 Auto
@@ -426,8 +426,8 @@ import '../../projects/poel/actions.css';
             <summary class="line">Advanced settings</summary>
             <label class="orca-quality">
               <input id="orca-quality" type="checkbox" checked />
-              Use Arachne, scarf seams on contours and holes, and a 0% seam gap for the whole
-              OrcaSlicer project
+              Use Arachne, scarf seams on contours and holes, and a 0% seam gap across the
+              OrcaSlicer project. Match outline walls to the number of 0.4 mm lines.
             </label>
             <label class="orca-quality">
               <input id="arc-fitting" type="checkbox" checked />

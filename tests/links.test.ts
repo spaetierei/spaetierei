@@ -102,9 +102,9 @@ test('v1 links keep the original animal fallback and bounded print settings', ()
   expect(decodeLegacy('#v=1&pattern=solid')?.animal).toBe('frog');
   expect(decodeLegacy('#v=1&pattern=solid&animal=constructor')?.animal).toBe('frog');
   expect(decodeLegacy('#v=1&pattern=solid')).toMatchObject({
-    thickness: 3,
+    thickness: 1.4,
     layerHeight: 0.2,
-    layers: 2,
+    layers: 3,
   });
   expect(decodeLegacy('#v=1&pattern=solid&thickness=2.4&layer=0.16&layers=1')).toMatchObject({
     thickness: 2.4,
@@ -112,7 +112,7 @@ test('v1 links keep the original animal fallback and bounded print settings', ()
     layers: 1,
   });
   expect(decodeLegacy('#v=1&pattern=solid&thickness=NaN&layer=-1&layers=25')).toMatchObject({
-    thickness: 3,
+    thickness: 1.4,
     layerHeight: 0.2,
     layers: 3,
   });

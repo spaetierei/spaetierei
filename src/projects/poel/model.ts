@@ -40,7 +40,7 @@ export interface Poel extends Record<FieldControl, number> {
   variation: number;
   bend: number;
   breakup: number;
-  outline: number | null;
+  outlineLines: number | null;
   angle: number;
   keychain: boolean;
   position: number;
@@ -64,16 +64,16 @@ export function colorCount(pattern: Pattern) {
 
 const printDefaults = {
   width: 40,
-  thickness: 3,
+  thickness: 1.4,
   layerHeight: 0.2,
-  layers: 2,
-  outline: null,
+  layers: 3,
+  outlineLines: null,
   keychain: false,
   position: 310,
 };
 
 // Keep gallery thumbnails and shared designs at the same reference scale.
-export const designDefaults = { ...printDefaults, width: designWidth };
+export const designDefaults = { ...printDefaults, width: designWidth, outlineLines: 3 };
 
 const patternDefaults = {
   scale: 100,
@@ -150,12 +150,18 @@ export function gallery(seed: number, choices = palettes): Poel[] {
   return items;
 }
 
-// Limit the inward offset so it does not swallow the facial features.
-export const maxOutlineMm = (width: number) => Math.round(width * 8.5) / 100;
+// Keep the rim within 8.5% of the body to protect the face.
+export const maxOutlineLines = (width: number) => Math.floor((width * 85) / 400);
+export const lineWidth = 0.4;
 
-export function outlineMm(p: Poel) {
-  return (
-    Math.round(100 * Math.max(0.85, Math.min(maxOutlineMm(p.width), p.outline ?? p.width * 0.04))) /
-    100
-  );
+type Rim = Pick<Poel, 'width' | 'outlineLines'>;
+
+export function lineCount({ width, outlineLines }: Rim) {
+  // Round 4% down to pairs of lines so the automatic rim stays inside
+  // the space reserved around the design. Manual adjustments step by one.
+  return Math.max(2, Math.min(maxOutlineLines(width), outlineLines ?? 2 * Math.floor(width / 20)));
+}
+
+export function outlineMm(p: Rim) {
+  return Number((lineCount(p) * lineWidth).toFixed(1));
 }

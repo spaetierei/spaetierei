@@ -8,6 +8,30 @@ import { filamentIds } from '../src/projects/poel/model';
 const hash = '#2DQMAAAAqXAEoHi4iLA';
 const panda = './poel/' + hash;
 
+test('outline steps by one line and Auto uses pairs without moving the default design', async ({
+  page,
+}) => {
+  await page.goto(panda);
+  await page.locator('#print-mode').click();
+  await page.locator('#outline-settings summary').click();
+  const slider = page.locator('#outline');
+  const label = page.locator('#line-value');
+  const preview = page.locator('#preview svg path').nth(1);
+  const original = await preview.getAttribute('d');
+  await expect(label).toHaveText('Auto · 4 lines · 1.6 mm');
+  await slider.press('ArrowLeft');
+  await expect(slider).toHaveValue('3');
+  await expect(label).toHaveText('3 lines · 1.2 mm');
+  await expect(preview).not.toHaveAttribute('d', original!);
+  await page.locator('#auto').click();
+  await expect(preview).toHaveAttribute('d', original!);
+  await page.locator('#width').fill('55');
+  await expect(slider).toHaveValue('4');
+  await page.locator('#width').fill('12');
+  await expect(slider).toBeDisabled();
+  await expect(label).toHaveText('Auto · 2 lines · 0.8 mm');
+});
+
 test('undo, redo and reset preserve the print setup and account for the keychain', async ({
   page,
 }) => {
@@ -16,11 +40,11 @@ test('undo, redo and reset preserve the print setup and account for the keychain
   await page.locator('#print-mode').click();
   await expect(page.locator('#width')).toHaveValue('40');
   await expect(page.locator('#width-slider')).toHaveAttribute('aria-valuetext', '40 mm');
-  await expect(page.locator('#dimensions')).toHaveText('40 × 33.7 × 3 mm');
+  await expect(page.locator('#dimensions')).toHaveText('40 × 33.7 × 1.4 mm');
   const centers = await page.locator('#preview svg path').last().getAttribute('d');
   expect(centers?.match(/M/gu)).toHaveLength(3);
   await page.locator('#keychain').check();
-  await expect(page.locator('#dimensions')).toHaveText('42.7 × 36.5 × 3 mm');
+  await expect(page.locator('#dimensions')).toHaveText('42.7 × 36.5 × 1.4 mm');
   await page.locator('#advanced summary').click();
   await expect(page.locator('#advanced input').first()).toBeVisible();
   await page.locator('#design-mode').click();

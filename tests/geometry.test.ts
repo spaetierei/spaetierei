@@ -19,13 +19,30 @@ test('links preserve stripe breakup and leave physical line weight to the printe
   const p = defaults('Stripes');
   expect(outlineMm(p)).toBe(1.6);
   expect(outlineMm({ ...p, width: 60 })).toBe(2.4);
-  expect(outlineMm({ ...p, width: 10 })).toBe(0.85);
-  expect(outlineMm({ ...p, width: 10, outline: 10 })).toBe(0.85);
-  p.outline = 1.55;
+  expect(outlineMm({ ...p, width: 10 })).toBe(0.8);
+  expect(outlineMm({ ...p, width: 10, outlineLines: 10 })).toBe(0.8);
+  p.outlineLines = 5;
   p.breakup = 82;
-  expect(decode(encode(p))).toEqual({ ...p, outline: null });
-  expect(decodeLegacy('#v=1&pattern=stripes&outline=1.55')?.outline).toBe(1.55);
+  expect(decode(encode(p))).toEqual({ ...p, outlineLines: null });
+  expect(decodeLegacy('#v=1&pattern=stripes&outline=1.55')?.outlineLines).toBe(4);
   expect(decodeLegacy('#v=1&pattern=stripes')?.breakup).toBe(0);
+});
+
+test('automatic outlines use pairs of 0.4 mm lines and manual widths stay inside the face limit', () => {
+  for (let width = 10; width <= 2000; width++) {
+    const auto = outlineMm({ width, outlineLines: null });
+    expect(auto / 0.8).toBeCloseTo(Math.round(auto / 0.8));
+    expect(auto).toBeGreaterThanOrEqual(0.8);
+    const max = outlineMm({ width, outlineLines: 500 });
+    expect(max).toBeLessThanOrEqual((width * 85) / 1000);
+    expect(auto).toBeLessThanOrEqual(max);
+  }
+  for (const lines of [2, 3, 4, 5, 6]) {
+    const p = { ...defaults('Solid'), outlineLines: lines };
+    const { boundary, interior } = design(p);
+    const rim = getBoundsPathsD(interior).left - getBoundsPathsD(boundary).left;
+    expect((rim * p.width) / 200).toBeCloseTo(lines * 0.4, 2);
+  }
 });
 
 test('each palette partitions the frog into disjoint regions', { timeout: 30000 }, () => {

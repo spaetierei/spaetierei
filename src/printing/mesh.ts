@@ -12,6 +12,7 @@ import earcut, { refine } from 'earcut';
 export interface Part {
   name: string;
   color: string;
+  walls?: { width: number; loops: number };
   vertices: [number, number, number][];
   triangles: [number, number, number][];
 }

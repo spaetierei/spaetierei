@@ -114,8 +114,8 @@ export function scatter(p: Poel, skin: PathsD, clearance: number) {
   const unit = 200 / layout.width;
   const gap = Math.max(clearance, 0.8 * unit);
   const mask =
-    p.outline === null && p.width > layout.width
-      ? makeSkin(layout.width, outlineMm(layout) * unit, gap, p.animal)
+    p.outlineLines === null && p.width >= designDefaults.width
+      ? makeSkin(layout.width, outlineMm(designDefaults) * unit, gap, p.animal)
       : skin;
   const error = tolerance(p.width);
   const patches: PathsD = [];

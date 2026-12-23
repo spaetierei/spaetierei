@@ -89,7 +89,14 @@ export function threeMF(parts: Part[], options: ExportOptions = {}) {
         ({ id, part, material }) =>
           `<part id="${id}" subtype="normal_part">
         <metadata key="name" value="${part.name} #${part.color}"/>
-        <metadata key="extruder" value="${material + 1}"/>
+        <metadata key="extruder" value="${material + 1}"/>${
+          options.orcaQuality === true && part.walls
+            ? `
+        <metadata key="wall_loops" value="${part.walls.loops}"/>
+        <metadata key="outer_wall_line_width" value="${part.walls.width}"/>
+        <metadata key="inner_wall_line_width" value="${part.walls.width}"/>`
+            : ''
+        }
       </part>`,
       )
       .join('')}

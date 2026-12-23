@@ -29,7 +29,7 @@ test('applying an old design preserves the current print settings', () => {
     thickness: 4,
     layerHeight: 0.16,
     layers: 3,
-    outline: 1.6,
+    outlineLines: 4,
     keychain: true,
     position: 240,
   };
