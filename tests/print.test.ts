@@ -116,7 +116,42 @@ test('3MF keeps all parts on one build item and uses one filament per distinct c
   expect(model).not.toMatch(/NaN|Infinity|undefined/u);
   const settings = strFromU8(archive['Metadata/model_settings.config']);
   const slots = [...settings.matchAll(/key="extruder" value="(\d+)"/gu)].map((m) => Number(m[1]));
-  expect(slots).toEqual([1, 1, 2, 3, 2]);
+  expect(slots).toEqual([1, 1, 3, 2, 3]);
+});
+
+const stock = ['F4EE2A', '000000', 'EC008C', '00B1B7'];
+test.each([
+  { pattern: 'Solid', colors: ['000000', 'F4EE2A'] },
+  { pattern: 'Hearts', colors: ['000000', 'F4EE2A', 'EC008C'] },
+  { pattern: 'Hearts', colors: ['000000', 'EC008C', 'F4EE2A'] },
+  { pattern: 'Daisies', colors: ['000000', '00B1B7', 'F4EE2A', 'EC008C'] },
+] as const)('3MF and Orca agree on each $pattern part color for $colors', ({ pattern, colors }) => {
+  const parts = printModel({ ...defaults(pattern), colors: [...colors] });
+  const archive = unzipSync(threeMF(parts, { stock }));
+  const palette = ['#000000', '#00B1B7', '#EC008C', '#F4EE2A'];
+  expect(JSON.parse(strFromU8(archive['Metadata/project_settings.config']))).toEqual({
+    filament_colour: palette,
+  });
+  const xml = strFromU8(archive['3D/3dmodel.model']);
+  const materials = xml.match(/<metadata name="orca_published_material_keys">([^<]+)</u)![1];
+  expect(JSON.parse(materials)).toEqual(
+    palette.map((color, slot) => ({ slot, publish_color: true, color })),
+  );
+  const bases = [...xml.matchAll(/displaycolor="([^"]+)"/gu)].map((m) => m[1]);
+  const settings = strFromU8(archive['Metadata/model_settings.config']);
+  const expected = parts.map((part) => '#' + part.color);
+  expect([...xml.matchAll(/pindex="(\d+)"/gu)].map((m) => bases[Number(m[1])])).toEqual(expected);
+  expect(
+    [...settings.matchAll(/key="extruder" value="(\d+)"/gu)].map((m) => palette[Number(m[1]) - 1]),
+  ).toEqual(expected);
+});
+
+test('a custom color outside the stock keeps the actual design palette', () => {
+  const parts = printModel({ ...defaults('Solid'), colors: ['000000', 'ABCDEF'] });
+  const archive = unzipSync(threeMF(parts, { stock }));
+  expect(JSON.parse(strFromU8(archive['Metadata/project_settings.config']))).toEqual({
+    filament_colour: ['#000000', '#ABCDEF'],
+  });
 });
 
 const qualitySettings = { wall_generator: 'arachne', seam_slope_type: 'all', seam_gap: '0%' };
@@ -132,7 +167,10 @@ test.each([
     const project = 'Metadata/project_settings.config';
     const config = 'Metadata/model_settings.config';
     const model = '3D/3dmodel.model';
-    expect(JSON.parse(strFromU8(archive[project]))).toEqual(expected);
+    expect(JSON.parse(strFromU8(archive[project]))).toEqual({
+      ...expected,
+      filament_colour: ['#000000', '#FFFFFF'],
+    });
     expect(strFromU8(archive['[Content_Types].xml'])).toContain('PartName="/' + project + '"');
     const xml = strFromU8(archive[model]);
     expect(xml).toContain('<metadata name="orca_published">1</metadata>');
@@ -162,7 +200,10 @@ test.each([
 test('turning off Orca settings also omits a previously selected arc option', () => {
   const parts = printModel(defaults('Solid'));
   const plain = unzipSync(threeMF(parts, { orcaQuality: false, arcFitting: true }));
-  expect(plain['Metadata/project_settings.config']).toBeUndefined();
-  expect(strFromU8(plain['[Content_Types].xml'])).not.toContain('project_settings.config');
-  expect(strFromU8(plain['3D/3dmodel.model'])).not.toContain('orca_published');
+  expect(JSON.parse(strFromU8(plain['Metadata/project_settings.config']))).toEqual({
+    filament_colour: ['#000000', '#FFFFFF'],
+  });
+  expect(strFromU8(plain['3D/3dmodel.model'])).not.toMatch(
+    /wall_generator|enable_arc_fitting|seam_gap|seam_slope_type/u,
+  );
 });

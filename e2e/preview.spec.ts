@@ -43,7 +43,7 @@ test('Poel credits the artist once in the visible introduction', async ({ page }
   const credit = page.getByRole('link', { name: '@frog.ur' });
   await expect(credit).toHaveCount(1);
   await expect(credit).toHaveAttribute('href', 'https://www.instagram.com/frog.ur/');
-  await expect(page.locator('.origin')).toContainText('he’s eaten');
+  await expect(page.locator('.origin')).toContainText('he just ate');
   await expect(page.locator('.origin a')).toBeVisible();
   await expect(credit).toHaveCSS('font-weight', '500');
   await expect(page.locator('header')).not.toContainText('About');

@@ -26,8 +26,8 @@ test('catalog choices survive a reload and the spool list matches the 3MF', asyn
   await expect(page.locator('#spools div')).toHaveText([
     '1. Matte · Dark Blue',
     '2. Matte · Sakura Pink',
-    '3. Matte · Ivory White',
-    '4. Matte · Lemon Yellow',
+    '3. Matte · Lemon Yellow',
+    '4. Matte · Ivory White',
   ]);
   await page.locator('#design-mode').click();
   await page.locator('[data-role="Center"]').click();
@@ -49,6 +49,33 @@ test('catalog choices survive a reload and the spool list matches the 3MF', asyn
   expect([...settings.matchAll(/key="extruder" value="(\d+)"/gu)].map((match) => match[1])).toEqual(
     ['1', '1', '2', '3', '1'],
   );
+});
+
+test('separate pandas keep their own skin and heart colors in one Orca palette', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('poel.spools', 'on,F4EE2A,000000,00B1B7,EC008C');
+  });
+  async function exportPanda(colors: string) {
+    await page.goto('./poel/#v=1&animal=panda&pattern=hearts&colors=000000,' + colors);
+    await page.locator('#print-mode').click();
+    await expect(page.locator('#spools div')).toHaveText([
+      '1. Basic · Black',
+      '3. Basic · Magenta',
+      '4. Basic · Yellow',
+    ]);
+    const saved = page.waitForEvent('download');
+    await page.locator('#download').click();
+    const files = unzipSync(await readFile(await (await saved).path()));
+    expect(JSON.parse(strFromU8(files['Metadata/project_settings.config']))).toMatchObject({
+      filament_colour: ['#000000', '#00B1B7', '#EC008C', '#F4EE2A'],
+    });
+    const settings = strFromU8(files['Metadata/model_settings.config']);
+    return [...settings.matchAll(/key="extruder" value="(\d+)"/gu)].map((m) => Number(m[1]));
+  }
+  expect(await exportPanda('F4EE2A,EC008C')).toEqual([1, 1, 4, 3]);
+  expect(await exportPanda('EC008C,F4EE2A')).toEqual([1, 1, 3, 4]);
 });
 
 test('the darkest spool stays on the outline when shuffling colors and designs', async ({

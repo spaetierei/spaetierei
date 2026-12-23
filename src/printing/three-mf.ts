@@ -1,5 +1,6 @@
 import { strToU8, zipSync } from 'fflate';
 
+import { printColors } from './colors';
 import type { Part } from './mesh';
 
 const xml = '<?xml version="1.0" encoding="UTF-8"?>';
@@ -17,24 +18,43 @@ function mesh(part: Part) {
   return `<mesh><vertices>${vertices.join('')}</vertices><triangles>${faces.join('')}</triangles></mesh>`;
 }
 
-export function threeMF(parts: Part[], { orcaQuality = false, arcFitting = false } = {}) {
-  // Keep the GUI's published process keys and the CLI's project JSON in sync.
-  // Leave the object free of overrides so edits in Global still reach the model.
-  const processSettings = {
-    wall_generator: 'arachne',
-    seam_slope_type: 'all',
-    seam_gap: '0%',
-    ...(arcFitting ? { enable_arc_fitting: 'enabled' } : {}),
-  };
-  const published = orcaQuality
-    ? `<metadata name="orca_published">1</metadata>
+export interface ExportOptions {
+  orcaQuality?: boolean;
+  arcFitting?: boolean;
+  stock?: string[];
+}
+
+function orcaProject(colors: string[], { orcaQuality = false, arcFitting = false }: ExportOptions) {
+  const processSettings: Record<string, string> = orcaQuality
+    ? {
+        wall_generator: 'arachne',
+        seam_slope_type: 'all',
+        seam_gap: '0%',
+        ...(arcFitting ? { enable_arc_fitting: 'enabled' } : {}),
+      }
+    : {};
+  // The GUI applies published material colors separately from process keys.
+  // A published slot is zero-based, whereas a part's extruder is one-based.
+  const filamentColors = colors.map((color) => '#' + color);
+  const materials = filamentColors.map((color, slot) => ({ slot, publish_color: true, color }));
+  const published = `<metadata name="orca_published">1</metadata>
+       <metadata name="orca_published_material_keys">${JSON.stringify(materials)}</metadata>
        <metadata name="orca_published_keys">${JSON.stringify(Object.keys(processSettings))}</metadata>
        <metadata name="orca_published_config">${Object.entries(processSettings)
          .map(([key, value]) => key + ' = ' + value)
-         .join('\n')}</metadata>`
-    : '';
+         .join('\n')}</metadata>`;
+  // The CLI reads the project JSON. Leave the user's printer and presets alone.
+  const project = { ...processSettings, filament_colour: filamentColors };
+  return { published, project };
+}
+
+export function threeMF(parts: Part[], options: ExportOptions = {}) {
   // A single build item preserves registration, including the floating face inlays.
-  const colors = [...new Set(parts.map((part) => part.color))];
+  const colors = printColors(
+    parts.map((part) => part.color),
+    options.stock,
+  );
+  const { published, project } = orcaProject(colors, options);
   const components = parts.map((part, i) => ({
     id: i + 2,
     part,
@@ -75,14 +95,12 @@ export function threeMF(parts: Part[], { orcaQuality = false, arcFitting = false
       .join('')}
   </object></config>`;
   const projectPath = 'Metadata/project_settings.config';
-  const projectType = orcaQuality
-    ? `<Override PartName="/${projectPath}" ContentType="application/json"/>`
-    : '';
+  const projectType = `<Override PartName="/${projectPath}" ContentType="application/json"/>`;
   return zipSync({
     '[Content_Types].xml': strToU8(types + projectType + '</Types>'),
     '_rels/.rels': strToU8(relationships),
     '3D/3dmodel.model': strToU8(model),
     'Metadata/model_settings.config': strToU8(settings),
-    ...(orcaQuality ? { [projectPath]: strToU8(JSON.stringify(processSettings)) } : {}),
+    [projectPath]: strToU8(JSON.stringify(project)),
   });
 }

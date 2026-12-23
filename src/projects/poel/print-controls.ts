@@ -1,6 +1,7 @@
 import { getBoundsPathsD } from 'clipper2-ts';
 
 import { track } from '../../analytics';
+import { printColors } from '../../printing/colors';
 import {
   control,
   get,
@@ -14,6 +15,7 @@ import {
 import { filamentName, hex } from './filaments';
 import type { design } from './geometry/design';
 import { designDefaults, filamentIds, type Poel } from './model';
+import { activeStock } from './palette-controls';
 import { widths } from './widths';
 
 const download = control('download', HTMLButtonElement);
@@ -43,6 +45,10 @@ export function cancelPrint() {
   pending = undefined;
 }
 
+function printStock() {
+  return activeStock().map((id) => hex(id));
+}
+
 export function updatePrint(p: Poel, drawing: ReturnType<typeof design> | undefined) {
   cancelPrint();
   const { width, thickness, layerHeight, layers } = p;
@@ -52,6 +58,10 @@ export function updatePrint(p: Poel, drawing: ReturnType<typeof design> | undefi
     const ids = [
       ...new Set(filamentIds(p).filter((_, i) => i === 0 || (drawing.regions[i]?.length ?? 0) > 0)),
     ];
+    const colors = printColors(
+      ids.map((id) => hex(id)),
+      printStock(),
+    );
     get('print-spec').textContent = [
       width + ' mm',
       thickness + ' mm thick',
@@ -63,10 +73,11 @@ export function updatePrint(p: Poel, drawing: ReturnType<typeof design> | undefi
       ids.length +
       '</strong>' +
       ids
-        .map(
-          (id, i) =>
-            `<div><i style="background:#${hex(id)}"></i>${i + 1}. ${filamentName(id)}</div>`,
-        )
+        .toSorted()
+        .map((id) => {
+          const color = hex(id);
+          return `<div><i style="background:#${color}"></i>${colors.indexOf(color) + 1}. ${filamentName(id)}</div>`;
+        })
         .join('');
     const box = getBoundsPathsD(drawing.boundary);
     const mm = (size: number) => Number(((size * width) / 200).toFixed(1));
@@ -117,7 +128,7 @@ export function updatePrint(p: Poel, drawing: ReturnType<typeof design> | undefi
   pending = { p, drawing };
 }
 async function save(job: Job) {
-  const options = { orcaQuality: orca.checked, arcFitting: arcs.checked };
+  const options = { orcaQuality: orca.checked, arcFitting: arcs.checked, stock: printStock() };
   download.disabled = true;
   message('');
   try {

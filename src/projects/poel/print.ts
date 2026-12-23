@@ -1,7 +1,7 @@
 import { simplifyPathsD, type PathsD } from 'clipper2-ts';
 
 import { extrude } from '../../printing/mesh';
-import { threeMF } from '../../printing/three-mf';
+import { threeMF, type ExportOptions } from '../../printing/three-mf';
 import { design } from './geometry/design';
 import { offset } from './geometry/polygons';
 import { isField, type Poel } from './model';
@@ -32,11 +32,7 @@ export function printModel(p: Poel, drawing = design(p)) {
   return parts;
 }
 
-export function downloadModel(
-  p: Poel,
-  drawing: ReturnType<typeof design>,
-  options: { orcaQuality: boolean; arcFitting: boolean },
-) {
+export function downloadModel(p: Poel, drawing: ReturnType<typeof design>, options: ExportOptions) {
   const bytes = threeMF(printModel(p, drawing), options);
   const blob = new Blob([new Uint8Array(bytes)], { type: 'model/3mf' });
   const link = document.createElement('a');

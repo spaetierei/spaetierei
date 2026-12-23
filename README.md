@@ -260,7 +260,7 @@ Manual colors, locks and shared links keep their explicit choices.
 A warning flags neighboring colors that
 look similar in OKLCH. This is a screen estimate. You can still print.
 
-The print list follows the 3MF slot order. Matching RGB values share a slot,
+The print list shows the 3MF slot number for each color used. Matching RGB values share a slot,
 so selecting Matte black or white also updates any matching Basic parts.
 The link preserves the selected finishes. The 3MF contains
 color assignments. Select the corresponding filament profiles in your slicer.
@@ -283,8 +283,17 @@ sides use the outline color. The pattern is flush with the face. Pick 1, 2 or
 
 In OrcaSlicer, keep the parts together as one object, face up. Use the same
 layer height for the first and subsequent layers as in the editor. The file
-includes colors and filament assignments, with one slot per distinct color.
+stores the exact RGB values in both the 3MF materials and OrcaSlicer filament settings.
 Check the part names and filament mapping against the spools in your AMS.
+
+For several poels on one plate, select the same **2–4 colors** in **My filaments**
+before downloading each file. Open the first 3MF **as a project** and import
+the others as models. OrcaSlicer uses the current project's filament numbers
+when adding models. Each export reserves the selected colors in RGB order,
+including any unused colors, so the print list can skip numbers.
+With a larger inventory, presets, or a color outside the selection, the file
+uses only the design's distinct colors in RGB order. Check the mapping again
+if the files have different palettes.
 
 Open the 3MF **as a project** in OrcaSlicer 2.5 or later to apply the
 [published settings](https://github.com/OrcaSlicer/OrcaSlicer/wiki/publish_3mf).

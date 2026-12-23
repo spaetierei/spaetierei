@@ -254,7 +254,8 @@ test('the 3MF carries the selected Orca process settings even without arc fittin
     return unzipSync(await readFile(await (await saved).path()));
   }
   const project = 'Metadata/project_settings.config';
-  const quality = { wall_generator: 'arachne', seam_slope_type: 'all', seam_gap: '0%' };
+  const palette = { filament_colour: ['#000000', '#61C680', '#F7D959', '#FFFFFF'] };
+  const quality = { ...palette, wall_generator: 'arachne', seam_slope_type: 'all', seam_gap: '0%' };
   const first = await download();
   expect(JSON.parse(strFromU8(first[project]))).toEqual({
     ...quality,
@@ -266,5 +267,5 @@ test('the 3MF carries the selected Orca process settings even without arc fittin
   await page.locator('#orca-quality').uncheck();
   await expect(page.locator('#arc-fitting')).toBeHidden();
   const plain = await download();
-  expect(plain[project]).toBeUndefined();
+  expect(JSON.parse(strFromU8(plain[project]))).toEqual(palette);
 });

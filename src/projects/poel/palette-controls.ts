@@ -29,7 +29,10 @@ if (enabled && outlineSpool(stock) === undefined) {
     'Using presets. Add a dark outline in My filaments to use your selection.';
   stockWarning.hidden = false;
 }
-export let choices = combinations(enabled ? stock : []);
+export function activeStock() {
+  return enabled ? stock : [];
+}
+export let choices = combinations(activeStock());
 
 const roles = document.querySelectorAll<HTMLButtonElement>('[data-role]');
 const locks = [...document.querySelectorAll<HTMLButtonElement>('[data-lock]')];
@@ -130,7 +133,7 @@ function saveStock(use: boolean) {
   unlock();
   stock = draft;
   enabled = use;
-  choices = combinations(use ? stock : []);
+  choices = combinations(activeStock());
   stockWarning.hidden = true;
   try {
     localStorage.setItem(storageKey, [use ? 'on' : 'off', ...stock].join(','));
