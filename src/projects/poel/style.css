@@ -635,17 +635,23 @@ fieldset [data-stock] {
 }
 @media (max-width: 690px) and (max-height: 640px) {
   header {
-    height: 54px;
+    height: 50px;
   }
   .guide {
-    margin: 10px auto;
+    margin: 6px auto;
+    line-height: 1.2;
   }
-  .guide ol,
   .origin {
-    margin: 8px auto;
+    margin: 6px auto 0;
+  }
+  .guide ol {
+    margin: 4px auto;
   }
   .batch {
     gap: 5px;
+  }
+  .batch h2 {
+    margin-bottom: 0;
   }
 }
 @media (max-width: 690px) {
@@ -665,7 +671,7 @@ fieldset [data-stock] {
   .batch {
     flex-direction: column;
     text-align: center;
-    padding-top: 10px;
+    padding-top: clamp(6px, 1.2vh, 10px);
     margin-bottom: 8px;
   }
   .batch h2 {
