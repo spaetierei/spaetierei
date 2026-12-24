@@ -212,6 +212,34 @@ storage and updates across tabs. **Recent** keeps the last 20 distinct designs
 in this tab. The clock on the drawing opens Recent. Both lists store only design
 hashes. If storage is unavailable, favorites last until the page closes or reloads.
 
+### Printing poels together
+
+Open **Print plate** next to **Design** and **3D print**. Tap **Add** beside
+the current design. Close the dialog, make another poel and repeat.
+The button counts selected designs. Opening the plate leaves your selection
+unchanged. Open **Add from Saved** to pick favorites individually or add them
+all. Designs already in the queue appear only once.
+
+Tap the copy count and width under a poel to adjust copies (1–25), body
+width (10–240 mm) and keychain position. **Remove** takes that design and all
+its copies out of the queue. **Clear** empties the queue. **Undo** restores
+removed designs with their settings until you add another design, switch tabs
+in My poels or close the dialog. The queue stays in this browser. Removing
+poels from it leaves your favorites in **Saved**.
+
+The gallery uses the standard print settings. Opening Print from the editor
+applies its current thickness, layer height, top layers and outline to all
+selected designs. New selections also start with the editor’s width and
+keychain settings. Check the preview after resizing small patterned poels.
+
+Each **Download 3MF** saves one 256 × 256 mm plate. Open each file as a
+separate project in OrcaSlicer. Each copy is a movable object, and the plate
+has one shared palette of up to four distinct RGB colors. The layout groups
+compatible colors, using the full bounds including keychains. It starts a new
+plate when another color or more space is needed. It uses rows with 4 mm
+gaps, 8 mm margins and 32 mm reserved at the rear. This is a conservative
+layout. Check your printer's usable area and prime tower in the slicer.
+
 ### Sharing a design
 
 **Copy design link** shares the animal, colors and active pattern settings.
@@ -286,7 +314,7 @@ layer height for the first and subsequent layers as in the editor. The file
 stores the exact RGB values in both the 3MF materials and OrcaSlicer filament settings.
 Check the part names and filament mapping against the spools in your AMS.
 
-For several poels on one plate, select the same **2–4 colors** in **My filaments**
+If combining separate downloads manually, select the same **2–4 colors** in **My filaments**
 before downloading each file. Open the first 3MF **as a project** and import
 the others as models. OrcaSlicer uses the current project's filament numbers
 when adding models. Each export reserves the selected colors in RGB order,

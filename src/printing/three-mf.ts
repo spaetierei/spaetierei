@@ -48,49 +48,41 @@ function orcaProject(colors: string[], { orcaQuality = false, arcFitting = false
   return { published, project };
 }
 
-export function threeMF(parts: Part[], options: ExportOptions = {}) {
-  // A single build item preserves registration, including the floating face inlays.
-  const colors = printColors(
-    parts.map((part) => part.color),
-    options.stock,
-  );
-  const { published, project } = orcaProject(colors, options);
+interface Object3MF {
+  name: string;
+  parts: Part[];
+  position?: { x: number; y: number };
+}
+
+// Each poel is one movable build item. Its colored parts share the same transform.
+function assembly(object: Object3MF, start: number, colors: string[], quality: boolean) {
+  const { name, parts, position } = object;
+  const assemblyId = start + parts.length;
   const components = parts.map((part, i) => ({
-    id: i + 2,
+    id: start + i,
     part,
     material: colors.indexOf(part.color),
   }));
-  const assembly = parts.length + 2;
-  const model = `${xml}<model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">
-    <metadata name="Title">poel</metadata>
-    <metadata name="Application">spaetierei</metadata>
-    <metadata name="Description">Inspired by @frog.ur in Friedrichshain, Berlin.</metadata>
-    ${published}
-    <resources>
-      <basematerials id="1">${colors.map((c) => `<base name="#${c}" displaycolor="#${c}"/>`).join('')}</basematerials>
-      ${components
-        .map(
-          ({ id, part, material }) =>
-            `<object id="${id}" type="model" name="${part.name}" pid="1" pindex="${material}">${mesh(part)}</object>`,
-        )
-        .join('')}
-      <object id="${assembly}" type="model" name="poel"><components>
+  const resources = `${components
+    .map(
+      ({ id, part, material }) =>
+        `<object id="${id}" type="model" name="${part.name}" pid="1" pindex="${material}">${mesh(part)}</object>`,
+    )
+    .join('')}
+      <object id="${assemblyId}" type="model" name="${name}"><components>
         ${components.map(({ id }) => `<component objectid="${id}"/>`).join('')}
-      </components></object>
-    </resources>
-    <build><item objectid="${assembly}"/></build>
-  </model>`;
-
-  // Filament IDs are per part and start at 1.
-  const settings = `${xml}<config><object id="${assembly}">
-    <metadata key="name" value="poel"/>
+      </components></object>`;
+  const transform = position ? ` transform="1 0 0 0 1 0 0 0 1 ${position.x} ${position.y} 0"` : '';
+  const item = `<item objectid="${assemblyId}"${transform}/>`;
+  const settings = `<object id="${assemblyId}">
+    <metadata key="name" value="${name}"/>
     ${components
       .map(
         ({ id, part, material }) =>
           `<part id="${id}" subtype="normal_part">
         <metadata key="name" value="${part.name} #${part.color}"/>
         <metadata key="extruder" value="${material + 1}"/>${
-          options.orcaQuality === true && part.walls
+          quality && part.walls
             ? `
         <metadata key="wall_loops" value="${part.walls.loops}"/>
         <metadata key="outer_wall_line_width" value="${part.walls.width}"/>
@@ -100,7 +92,39 @@ export function threeMF(parts: Part[], options: ExportOptions = {}) {
       </part>`,
       )
       .join('')}
-  </object></config>`;
+  </object>`;
+  return { resources, item, settings };
+}
+
+export function threeMF(parts: Part[], options: ExportOptions = {}) {
+  return plate3MF([{ name: 'poel', parts }], options);
+}
+
+export function plate3MF(objects: Object3MF[], options: ExportOptions = {}) {
+  const colors = printColors(
+    objects.flatMap(({ parts }) => parts.map((part) => part.color)),
+    options.stock,
+  );
+  const { published, project } = orcaProject(colors, options);
+  // Resource 1 is the shared palette. Part and assembly IDs are file-wide.
+  let next = 2;
+  const items = objects.map((object) => {
+    const result = assembly(object, next, colors, options.orcaQuality === true);
+    next += object.parts.length + 1;
+    return result;
+  });
+  const model = `${xml}<model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">
+    <metadata name="Title">poel</metadata>
+    <metadata name="Application">spaetierei</metadata>
+    <metadata name="Description">Inspired by @frog.ur in Friedrichshain, Berlin.</metadata>
+    ${published}
+    <resources>
+      <basematerials id="1">${colors.map((c) => `<base name="#${c}" displaycolor="#${c}"/>`).join('')}</basematerials>
+      ${items.map((entry) => entry.resources).join('')}
+    </resources>
+    <build>${items.map((entry) => entry.item).join('')}</build>
+  </model>`;
+  const settings = `${xml}<config>${items.map((entry) => entry.settings).join('')}</config>`;
   const projectPath = 'Metadata/project_settings.config';
   const projectType = `<Override PartName="/${projectPath}" ContentType="application/json"/>`;
   return zipSync({

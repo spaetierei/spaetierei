@@ -59,11 +59,10 @@ import '../../projects/poel/actions.css';
     </form>
     <h2>My poels</h2>
     <div class="modes">
-      <button id="saved" data-shelf="saved">
-        Saved
-      </button>
-      <button id="recent" data-shelf="recent">
-        Recent
+      <button id="saved">Saved</button>
+      <button id="recent">Recent</button>
+      <button id="plates" class="saved-link">
+        <Icon name="Printer" /> Print
       </button>
     </div>
     <p id="shelf-note"></p>
@@ -206,12 +205,25 @@ import '../../projects/poel/actions.css';
         </figcaption>
       </figure>
       <div class="panel">
-        <div class="modes" role="group" aria-label="Editor mode">
-          <button id="design-mode" aria-controls="design-controls" aria-pressed="true">
-            Design
-          </button>
-          <button id="print-mode" aria-controls="print-controls" aria-pressed="false">
-            3D print
+        <div class="editor-tools">
+          <div class="modes" role="group" aria-label="Editor mode">
+            <button id="design-mode" aria-controls="design-controls" aria-pressed="true">
+              Design
+            </button>
+            <button id="print-mode" aria-controls="print-controls" aria-pressed="false">
+              3D print
+            </button>
+          </div>
+          <button
+            data-library="print"
+            class="saved-link"
+            aria-haspopup="dialog"
+            aria-controls="library"
+          >
+            <Icon name="Printer" />{' '}
+            <span>
+              Print plate<span id="plate-count"></span>
+            </span>
           </button>
         </div>
         <div class="actions" id="design-toolbar">
@@ -426,8 +438,8 @@ import '../../projects/poel/actions.css';
             <summary class="line">Advanced settings</summary>
             <label class="orca-quality">
               <input id="orca-quality" type="checkbox" checked />
-              Use Arachne, scarf seams on contours and holes, and a 0% seam gap across the
-              OrcaSlicer project. Match outline walls to the number of 0.4 mm lines.
+              OrcaSlicer project-wide Arachne, scarf seams on contours and holes, 0% seam gap. Match
+              outline walls to 0.4 mm lines.
             </label>
             <label class="orca-quality">
               <input id="arc-fitting" type="checkbox" checked />
@@ -437,22 +449,13 @@ import '../../projects/poel/actions.css';
           <details class="print-note">
             <summary>How to print</summary>
             <ol>
-              <li>
-                Open the first 3MF as a project in OrcaSlicer. Keep all parts together, face up.
-              </li>
-              <li>
-                For several poels, use the same 2–4 colors in My filaments before downloading.
-                Import the rest as models.
-              </li>
+              <li>Open each 3MF as a project in OrcaSlicer. Keep parts together, face up.</li>
+              <li>Use Print plate for several poels.</li>
               <li>Match the colors to your filaments or AMS slots.</li>
               <li>
-                Set both the first layer and the other layers to <strong id="layer-hint"></strong>{' '}
-                in your slicer.
+                Set all layers, including the first, to <strong id="layer-hint"></strong>.
               </li>
-              <li>
-                Slice and check the top colors in Preview. Body width excludes the keychain. Check
-                the full size on the drawing.
-              </li>
+              <li>Slice and check colors in Preview. Body width excludes the keychain.</li>
             </ol>
             No printer? Ask a local makerspace or send a postcard.
           </details>

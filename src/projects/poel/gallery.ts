@@ -38,14 +38,14 @@ const observer = new IntersectionObserver(
   },
   { rootMargin: '64px' },
 );
-export function observeTile(tile: HTMLAnchorElement, p: Poel) {
+export function observeTile(tile: HTMLElement, p: Poel) {
   drawings.set(tile, () => {
     tile.insertAdjacentHTML('afterbegin', svg({ ...p, ...designDefaults }, undefined, 10));
   });
   observer.observe(tile);
 }
 export function clearTiles(grid: HTMLElement) {
-  for (const tile of grid.querySelectorAll('a')) {
+  for (const tile of grid.querySelectorAll('a, .plate-thumb')) {
     observer.unobserve(tile);
     queue.delete(tile);
   }

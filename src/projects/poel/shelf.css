@@ -1,0 +1,35 @@
+#shelf-note {
+  text-align: center;
+  font-size: 15px;
+  margin-bottom: 14px;
+  text-wrap: balance;
+}
+#collection {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+#collection.empty {
+  display: block;
+}
+#collection a {
+  aspect-ratio: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: end;
+  font-size: 13px;
+  font-weight: 650;
+  text-align: center;
+  padding: 8px;
+  background: #e6eed8;
+  border-radius: 14px;
+  text-decoration: none;
+}
+#collection a:hover {
+  outline: 2px solid;
+}
+#collection a svg {
+  display: block;
+  width: 100%;
+  margin-bottom: 4px;
+}

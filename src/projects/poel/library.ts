@@ -1,9 +1,9 @@
 import { control, get } from './controls';
 import { restore } from './edits';
-import { clearTiles, observeTile } from './gallery';
-import { animalName } from './geometry/animals';
+import { clearTiles } from './gallery';
 import { decode } from './links';
 import type { Poel } from './model';
+import { plateKey, selection } from './plate-selection';
 
 type Shelf = 'saved' | 'recent';
 function read(key: Shelf) {
@@ -32,44 +32,21 @@ function store(key: Shelf, links: string[]) {
 
 const dialog = control('library', HTMLDialogElement);
 const favorite = get('favorite');
-function showShelf(key: Shelf) {
-  for (const tab of dialog.querySelectorAll<HTMLButtonElement>('button[data-shelf]')) {
-    tab.setAttribute('aria-pressed', String(tab.dataset.shelf === key));
-  }
-  get('shelf-note').textContent =
-    key === 'recent'
-      ? 'Last 20 designs in this tab.'
-      : savedOnPage
-        ? 'Only on this page.'
-        : 'Designs only, in this browser. Share a link to open one elsewhere.';
-  const list = get('collection');
-  clearTiles(list);
-  list.classList.toggle('empty', shelves[key].length === 0);
-  if (shelves[key].length === 0) {
-    list.textContent =
-      key === 'saved'
-        ? 'Tap Save on a poel to keep it here.'
-        : 'Your last 20 designs will appear here.';
-  }
-  for (const hash of shelves[key]) {
-    const p = decode(hash)!;
-    const link = document.createElement('a');
-    link.href = hash;
-    observeTile(link, p);
-    link.append(animalName(p.animal));
-    list.append(link);
-  }
-}
 const libraryLink = document.querySelector<HTMLButtonElement>('[data-library="saved"]')!;
 const warning = get('library-warning');
 const feedback = get('save-status');
 let savedOnPage = false;
 let feedbackTimer: ReturnType<typeof setTimeout>;
+function syncCount() {
+  const size = selection().size;
+  get('plate-count').textContent = size > 0 ? ' (' + size + ')' : '';
+  libraryLink.hidden = size === 0 && shelves.saved.length === 0 && shelves.recent.length === 0;
+}
 function syncFavorite(hash: string) {
   const active = shelves.saved.includes(hash);
   favorite.setAttribute('aria-pressed', String(active));
   get('favorite-label').textContent = active ? 'Saved' : 'Save';
-  libraryLink.hidden = shelves.saved.length === 0 && shelves.recent.length === 0;
+  libraryLink.hidden = false;
 }
 
 export function rememberDesign(hash: string) {
@@ -81,45 +58,58 @@ export function rememberDesign(hash: string) {
 }
 
 export function startLibrary(current: () => Poel, open: (p: Poel) => void) {
-  syncFavorite(location.hash);
+  function pick(p: Poel) {
+    open(get('gallery').hidden === true ? restore(current(), p) : p);
+  }
+  function show(key: Shelf | 'plates') {
+    void import('./shelf')
+      .then(({ showShelf }) =>
+        dialog.open
+          ? showShelf(
+              key,
+              shelves[key === 'recent' ? 'recent' : 'saved'],
+              savedOnPage,
+              current(),
+              pick,
+            )
+          : undefined,
+      )
+      .catch(() => {
+        get('shelf-note').textContent = 'Could not load designs. Try again.';
+      });
+  }
+  syncCount();
   window.addEventListener('storage', (event) => {
     if (!savedOnPage && (event.key === 'poel.saved' || event.key === null)) {
       shelves.saved = read('saved');
       syncFavorite(location.hash);
-      if (dialog.open && get('saved').getAttribute('aria-pressed') === 'true') {
-        showShelf('saved');
+    }
+    if (event.key === plateKey || event.key === null || event.key === 'poel.saved') {
+      syncCount();
+      if (dialog.open && get('recent').getAttribute('aria-pressed') !== 'true') {
+        show(dialog.classList.contains('printing') ? 'plates' : 'saved');
       }
     }
   });
-  get('collection').addEventListener('click', (event) => {
-    const link = event.target instanceof Element ? event.target.closest('a') : null;
-    if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
-      return;
-    }
-    event.preventDefault();
-    dialog.close();
-    if (location.hash !== link.hash) {
-      const design = decode(link.hash)!;
-      open(get('gallery').hidden === true ? restore(current(), design) : design);
-    }
-  });
   dialog.addEventListener('close', () => {
+    syncCount();
     clearTiles(get('collection'));
   });
   for (const button of document.querySelectorAll<HTMLButtonElement>('[data-library]')) {
     button.addEventListener('click', () => {
       dialog.showModal();
-      showShelf(
-        button.dataset.library === 'recent' || shelves.saved.length === 0 ? 'recent' : 'saved',
-      );
+      if (button === libraryLink) {
+        show(shelves.saved.length > 0 ? 'saved' : selection().size > 0 ? 'plates' : 'recent');
+      } else {
+        show(button.dataset.library === 'print' ? 'plates' : 'recent');
+      }
     });
   }
-  get('saved').addEventListener('click', () => {
-    showShelf('saved');
-  });
-  get('recent').addEventListener('click', () => {
-    showShelf('recent');
-  });
+  for (const key of ['saved', 'recent', 'plates'] as const) {
+    get(key).addEventListener('click', () => {
+      show(key);
+    });
+  }
   favorite.addEventListener('click', () => {
     const hash = location.hash;
     if (!savedOnPage) {

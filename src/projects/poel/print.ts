@@ -39,15 +39,20 @@ export function printModel(p: Poel, drawing = design(p)) {
 
 export function downloadModel(p: Poel, drawing: ReturnType<typeof design>, options: ExportOptions) {
   const bytes = threeMF(printModel(p, drawing), options);
-  const blob = new Blob([new Uint8Array(bytes)], { type: 'model/3mf' });
-  const link = document.createElement('a');
-  link.download =
+  const filename =
     'poel-' +
     (p.animal === 'frog' ? '' : p.animal + '-') +
     p.pattern.toLowerCase() +
     '-' +
     p.width +
     'mm.3mf';
+  download3MF(bytes, filename);
+}
+
+export function download3MF(bytes: Uint8Array, filename: string) {
+  const blob = new Blob([new Uint8Array(bytes)], { type: 'model/3mf' });
+  const link = document.createElement('a');
+  link.download = filename;
   link.href = URL.createObjectURL(blob);
   link.click();
   setTimeout(() => {
